@@ -1,8 +1,11 @@
 # Lorenz Inequality Estimation
+<img width="1918" height="911" alt="image" src="https://github.com/user-attachments/assets/2a4cc715-0297-431f-a42c-39c727e4f010" />
+
+Senior Project at American University in Bulgaria
 
 Client-side TypeScript library and browser dashboard for reconstructing continuous Lorenz curves from grouped census tables (such as 5 quintiles or 10 deciles) and computing inequality metrics including the Gini index, Palma ratio, Sen social welfare, poverty headcount, and Gastwirth bounds.
 
-The numerical routines (Thomas tridiagonal solver, Fritsch-Carlson PCHIP splines, convexity repair loop, closed-form Pareto tail splicing, Simpson 1/3 integration, and bracketed root finders) are written directly in TypeScript with no external runtime dependencies.
+The numerical algorithms (Thomas tridiagonal solver, Fritsch-Carlson PCHIP splines, convexity repair loop, closed-form Pareto tail splicing, Simpson 1/3 integration, and bracketed root finders) are written in TypeScript with no external dependencies.
 
 ## What It Does
 
