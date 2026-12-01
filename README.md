@@ -1,4 +1,5 @@
 # Lorenz Inequality Estimation
+
 <img width="1918" height="911" alt="image" src="https://github.com/user-attachments/assets/2a4cc715-0297-431f-a42c-39c727e4f010" />
 
 Senior Project at American University in Bulgaria, Department of Computer Science
