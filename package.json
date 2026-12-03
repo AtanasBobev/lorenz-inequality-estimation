@@ -45,7 +45,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "build:demo": "esbuild demo/src/main.ts --bundle --format=iife --outfile=demo/app.js",
+    "build:demo": "node scripts/buildDemo.mjs",
     "typecheck": "tsc -p tsconfig.check.json",
     "lint": "eslint src tests demo/src benchmarks",
     "lint:fix": "eslint src tests demo/src benchmarks --fix",
