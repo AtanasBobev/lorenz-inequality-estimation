@@ -28,7 +28,7 @@ export default tseslint.config(
       "*.docx",
       "*.png",
       "*.pdf",
-      "demo/app.js"
+      "demo/app/**"
     ]
   }
 );
