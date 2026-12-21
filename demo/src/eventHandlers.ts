@@ -12,6 +12,7 @@ export interface EventHandlerCallbacks {
   readonly syncSplicingThreshold: (val: number) => void;
   readonly applyPreset: (key: string) => void;
   readonly clearOptimalKnotBadge: () => void;
+  readonly clearBenchmark: () => void;
 }
 
 export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandlerCallbacks): void {
@@ -71,9 +72,10 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
     el.btnAddRow.addEventListener("click", () => {
       const pts = state.dataset.points;
       const lastSec = pts[pts.length - 2];
-      const newP = lastSec ? Math.min(0.95, (lastSec.populationShare + 1.0) / 2) : 0.5;
-      const newL = lastSec ? Math.min(0.95, (lastSec.incomeShare + 1.0) / 2) : 0.5;
+      const newP = lastSec ? (lastSec.populationShare + 1.0) / 2 : 0.5;
+      const newL = lastSec ? (lastSec.incomeShare + 1.0) / 2 : 0.5;
 
+      cb.clearBenchmark();
       pts.splice(pts.length - 1, 0, { populationShare: newP, incomeShare: newL });
       pts.sort((a, b) => a.populationShare - b.populationShare);
       cb.updateTable();
@@ -83,6 +85,7 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
 
   if (el.btnAutoRepair) {
     el.btnAutoRepair.addEventListener("click", () => {
+      cb.clearBenchmark();
       state.dataset.points = autoRepairQuantiles(state.dataset.points);
 
       if (
@@ -131,7 +134,8 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
     el.btnTogglePaste.addEventListener("click", () => {
       const isHidden = el.boxPasteArea!.style.display === "none";
       el.boxPasteArea!.style.display = isHidden ? "block" : "none";
-      el.btnTogglePaste!.textContent = isHidden ? "Close Text Paste" : "Paste Raw Text";
+      el.btnTogglePaste!.setAttribute("aria-expanded", String(isHidden));
+      el.btnTogglePaste!.textContent = isHidden ? "Close paste" : "Paste data";
     });
   }
 
@@ -151,7 +155,9 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
         state.benchmarkLabel = null;
         state.benchmarkType = null;
         if (el.boxPasteArea) el.boxPasteArea.style.display = "none";
-        if (el.btnTogglePaste) el.btnTogglePaste.textContent = "Paste Raw Text";
+        if (el.btnTogglePaste) el.btnTogglePaste.textContent = "Paste data";
+        el.btnTogglePaste?.setAttribute("aria-expanded", "false");
+        cb.clearOptimalKnotBadge();
         cb.updateTable();
         cb.recompute();
       } else {
@@ -165,6 +171,7 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
     () => state.dataset.meanIncome || 10000,
     (res) => {
       if (res.success && res.dataset) {
+        cb.clearOptimalKnotBadge();
         state.dataset = {
           meanIncome: res.dataset.meanIncome,
           points: res.dataset.points.map((pt) => ({ ...pt }))
@@ -194,6 +201,9 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
       } catch (optErr) {
         console.error("Auto knot selection failed:", optErr);
         cb.clearOptimalKnotBadge();
+        alert(
+          optErr instanceof Error ? optErr.message : "Could not select an admissible splice knot."
+        );
       }
     });
   }

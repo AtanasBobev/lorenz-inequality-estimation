@@ -195,7 +195,7 @@ describe("InequalityEngine", () => {
           meanIncome: 10000,
           points: [
             { populationShare: 0, incomeShare: 0 },
-            { populationShare: 0.9, incomeShare: 1 }
+            { populationShare: 0.9, incomeShare: 0.9 }
           ]
         })
     ).toThrow(/Last knot must end at \(1, 1\)/);
@@ -240,5 +240,54 @@ describe("InequalityEngine", () => {
     expect(oscillatingSpline.isMonotonic(200)).toBe(false);
     expect(oscillatingSpline.isConvex(200)).toBe(false);
     expect(oscillatingSpline.findConvexityViolations(200).length).toBeGreaterThan(0);
+  });
+
+  it("rejects non-finite coordinates, invalid means and sub-diagonal violations", () => {
+    for (const meanIncome of [NaN, Infinity, -Infinity]) {
+      expect(() => new PchipLorenzCurve({ ...dataset, meanIncome })).toThrow(/Mean income/);
+    }
+    for (const [populationShare, incomeShare] of [
+      [NaN, 0.2],
+      [0.4, NaN],
+      [Infinity, 0.2],
+      [-0.1, 0],
+      [0.4, 1.1],
+      [0.4, -0.1]
+    ]) {
+      expect(
+        () =>
+          new PchipLorenzCurve({
+            ...dataset,
+            points: [
+              dataset.points[0],
+              { populationShare, incomeShare },
+              dataset.points[dataset.points.length - 1]
+            ]
+          })
+      ).toThrow(/finite numbers/);
+    }
+    expect(
+      () =>
+        new PchipLorenzCurve({
+          ...dataset,
+          points: [dataset.points[0], { populationShare: 0.4, incomeShare: 0.5 }, dataset.points[5]]
+        })
+    ).toThrow(/must not exceed/);
+    expect(() => model.evaluate(NaN)).toThrow(/must be finite/);
+  });
+
+  it("keeps fitted coefficients and dataset metadata consistent after caller mutation", () => {
+    const mutable = {
+      meanIncome: dataset.meanIncome,
+      points: dataset.points.map((point) => ({ ...point }))
+    };
+    const fitted = new PchipLorenzCurve(mutable);
+    const before = fitted.evaluate(0.35);
+    mutable.meanIncome = 1;
+    mutable.points[2].populationShare = 0.99;
+    mutable.points[2].incomeShare = 0.9;
+    expect(fitted.evaluate(0.35)).toBe(before);
+    expect(fitted.getDataset().meanIncome).toBe(dataset.meanIncome);
+    expect(fitted.getDataset().points[2]).toEqual(dataset.points[2]);
   });
 });

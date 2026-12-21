@@ -22,7 +22,7 @@ export function updateModelDescription(el: DemoElements, state: AppState): void 
   if (!el.modelDescription) return;
   if (state.modelType === "hybrid") {
     el.modelDescription.textContent =
-      "Tail-spliced hybrid model: shape-preserving PCHIP body spliced onto an asymptotic Pareto tail with C^1 derivative continuity.";
+      "PCHIP body with a calibrated Pareto tail. C^1 continuity holds for admissible, unclamped calibration; fallback exponents may introduce a derivative jump.";
   } else if (state.modelType === "pchip") {
     el.modelDescription.textContent =
       "Shape-preserving piecewise cubic Hermite interpolating polynomial (PCHIP) with harmonic slope weighting and iterative convexity cone projection.";
@@ -168,8 +168,8 @@ export function renderMacroMetrics(
     } else {
       el.labelBenchmarkGini.textContent = "Benchmark Ground Truth";
       el.outBenchmarkGini.textContent = "N/A (Custom Data)";
-      el.labelErrorGini.textContent = "Gastwirth Max Error Bound";
-      el.outErrorGini.textContent = `±${state.currentGastwirth.maxError.toFixed(4)}`;
+      el.labelErrorGini.textContent = "Approximate Interval Width";
+      el.outErrorGini.textContent = state.currentGastwirth.intervalWidth.toFixed(4);
     }
   }
 
@@ -190,7 +190,7 @@ export function renderMacroMetrics(
   }
 
   if (state.currentGastwirth.isCertified) {
-    setStatusBadge(el.badgeStatus, "pass", "G_est in [G_L, Ĝ_U]");
+    setStatusBadge(el.badgeStatus, "pass", "Within approximate interval");
   } else {
     const boundsMsg = `Outside Gastwirth bounds: Gini ${metrics.giniIndex.toFixed(4)} not in [${state.currentGastwirth.lowerBound.toFixed(4)}, ${state.currentGastwirth.upperBound.toFixed(4)}]`;
     setStatusBadge(el.badgeStatus, "error", boundsMsg, boundsMsg);

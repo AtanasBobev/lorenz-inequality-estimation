@@ -47,7 +47,7 @@ export interface GastwirthCertificate {
   readonly intervalWidth: number;
   readonly estimatedGini: number;
   readonly isCertified: boolean;
-  readonly maxError: number;
+  readonly maxError: number; // Maximum distance from estimatedGini to the approximate interval endpoints
 }
 
 export interface PovertyElasticities {

@@ -51,8 +51,9 @@ function bindDemoEvents(el2, state2, cb) {
     el2.btnAddRow.addEventListener("click", () => {
       const pts = state2.dataset.points;
       const lastSec = pts[pts.length - 2];
-      const newP = lastSec ? Math.min(0.95, (lastSec.populationShare + 1) / 2) : 0.5;
-      const newL = lastSec ? Math.min(0.95, (lastSec.incomeShare + 1) / 2) : 0.5;
+      const newP = lastSec ? (lastSec.populationShare + 1) / 2 : 0.5;
+      const newL = lastSec ? (lastSec.incomeShare + 1) / 2 : 0.5;
+      cb.clearBenchmark();
       pts.splice(pts.length - 1, 0, { populationShare: newP, incomeShare: newL });
       pts.sort((a, b) => a.populationShare - b.populationShare);
       cb.updateTable();
@@ -61,6 +62,7 @@ function bindDemoEvents(el2, state2, cb) {
   }
   if (el2.btnAutoRepair) {
     el2.btnAutoRepair.addEventListener("click", () => {
+      cb.clearBenchmark();
       state2.dataset.points = autoRepairQuantiles(state2.dataset.points);
       if (isNaN(state2.splicingThreshold) || state2.splicingThreshold < 0.6 || state2.splicingThreshold > 0.95) {
         cb.syncSplicingThreshold(0.8);
@@ -99,7 +101,8 @@ function bindDemoEvents(el2, state2, cb) {
     el2.btnTogglePaste.addEventListener("click", () => {
       const isHidden = el2.boxPasteArea.style.display === "none";
       el2.boxPasteArea.style.display = isHidden ? "block" : "none";
-      el2.btnTogglePaste.textContent = isHidden ? "Close Text Paste" : "Paste Raw Text";
+      el2.btnTogglePaste.setAttribute("aria-expanded", String(isHidden));
+      el2.btnTogglePaste.textContent = isHidden ? "Close paste" : "Paste data";
     });
   }
   if (el2.btnApplyPaste && el2.txtRawInput) {
@@ -118,7 +121,9 @@ function bindDemoEvents(el2, state2, cb) {
         state2.benchmarkLabel = null;
         state2.benchmarkType = null;
         if (el2.boxPasteArea) el2.boxPasteArea.style.display = "none";
-        if (el2.btnTogglePaste) el2.btnTogglePaste.textContent = "Paste Raw Text";
+        if (el2.btnTogglePaste) el2.btnTogglePaste.textContent = "Paste data";
+        el2.btnTogglePaste?.setAttribute("aria-expanded", "false");
+        cb.clearOptimalKnotBadge();
         cb.updateTable();
         cb.recompute();
       } else {
@@ -131,6 +136,7 @@ function bindDemoEvents(el2, state2, cb) {
     () => state2.dataset.meanIncome || 1e4,
     (res) => {
       if (res.success && res.dataset) {
+        cb.clearOptimalKnotBadge();
         state2.dataset = {
           meanIncome: res.dataset.meanIncome,
           points: res.dataset.points.map((pt) => ({ ...pt }))
@@ -159,6 +165,9 @@ function bindDemoEvents(el2, state2, cb) {
       } catch (optErr) {
         console.error("Auto knot selection failed:", optErr);
         cb.clearOptimalKnotBadge();
+        alert(
+          optErr instanceof Error ? optErr.message : "Could not select an admissible splice knot."
+        );
       }
     });
   }

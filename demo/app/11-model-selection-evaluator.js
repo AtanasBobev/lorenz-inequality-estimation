@@ -93,6 +93,9 @@ var ModelSelectionEvaluator = class {
         minAicc = record.aicc;
       }
     }
+    if (!Number.isFinite(minAicc)) {
+      throw new Error("Insufficient quantile points for AICc comparison.");
+    }
     const relativeLikelihoods = [];
     let sumLikelihoods = 0;
     for (const record of evaluatedRecords) {
@@ -104,7 +107,7 @@ var ModelSelectionEvaluator = class {
     const rankedResults = evaluatedRecords.map((record, idx) => {
       const deltaAic = record.aicc - minAicc;
       const akaikeWeight = relativeLikelihoods[idx] / sumLikelihoods;
-      const evidenceRatio = akaikeWeight > 0 ? 1 / akaikeWeight : Number.POSITIVE_INFINITY;
+      const evidenceRatio = akaikeWeight > 0 ? 1 / relativeLikelihoods[idx] : Number.POSITIVE_INFINITY;
       return {
         ...record,
         deltaAic,
@@ -173,7 +176,7 @@ var ModelSelectionEvaluator = class {
         continue;
       }
     }
-    if (records.length === 0) {
+    if (!Number.isFinite(minScore)) {
       throw new Error("No admissible splicing knot found across candidate set.");
     }
     return {

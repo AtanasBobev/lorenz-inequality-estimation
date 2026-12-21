@@ -163,11 +163,18 @@ describe("HybridLorenzCurve", () => {
       meanIncome: 10000,
       points: [
         { populationShare: 0, incomeShare: 0 },
-        { populationShare: 0.8, incomeShare: 1.0 },
+        { populationShare: 0.8, incomeShare: 0.8 },
         { populationShare: 1.0, incomeShare: 1.0 }
       ]
     };
-    const flatTopHybrid = new HybridLorenzCurve(threeKnotDataset);
+    class FlatTopBody extends PchipLorenzCurve {
+      public evaluate(p: number): number {
+        return p >= 0.8 ? 1 : super.evaluate(p);
+      }
+    }
+    const flatTopHybrid = new HybridLorenzCurve(threeKnotDataset, {
+      bodyModel: new FlatTopBody(threeKnotDataset)
+    });
     expect(flatTopHybrid.getSplicePoint()).toBe(0.8);
     expect(flatTopHybrid.getTailAlpha()).toBe(2.0);
 

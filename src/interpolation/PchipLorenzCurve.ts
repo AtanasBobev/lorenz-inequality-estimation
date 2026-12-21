@@ -36,17 +36,32 @@ export class PchipLorenzCurve extends LorenzModel {
       if (secantSlopes[i - 1] * secantSlopes[i] <= 0) {
         slopes[i] = 0;
       } else {
+        const leftWeight = 2 * intervalWidths[i] + intervalWidths[i - 1];
+        const rightWeight = intervalWidths[i] + 2 * intervalWidths[i - 1];
         slopes[i] =
-          (2 * secantSlopes[i - 1] * secantSlopes[i]) / (secantSlopes[i - 1] + secantSlopes[i]);
+          (leftWeight + rightWeight) /
+          (leftWeight / secantSlopes[i - 1] + rightWeight / secantSlopes[i]);
       }
     }
 
-    // One-sided endpoint slopes clamped to stay non-negative
-    slopes[0] = Math.max(0, 1.5 * secantSlopes[0] - 0.5 * slopes[1]);
-    slopes[knotCount - 1] = Math.max(
-      0,
-      1.5 * secantSlopes[knotCount - 2] - 0.5 * slopes[knotCount - 2]
-    );
+    if (knotCount === 2) {
+      slopes.fill(secantSlopes[0]);
+    } else {
+      const endpointSlope = (h0: number, h1: number, delta0: number, delta1: number) =>
+        Math.max(0, Math.min(3 * delta0, ((2 * h0 + h1) * delta0 - h0 * delta1) / (h0 + h1)));
+      slopes[0] = endpointSlope(
+        intervalWidths[0],
+        intervalWidths[1],
+        secantSlopes[0],
+        secantSlopes[1]
+      );
+      slopes[knotCount - 1] = endpointSlope(
+        intervalWidths[knotCount - 2],
+        intervalWidths[knotCount - 3],
+        secantSlopes[knotCount - 2],
+        secantSlopes[knotCount - 3]
+      );
+    }
 
     let repaired = false;
 
