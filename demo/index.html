@@ -10,599 +10,462 @@
       name="description"
       content="A plain-language webpage and interactive tool for estimating income inequality and Lorenz curves from grouped income data."
     />
-    <title>Inequality research workspace</title>
-    <link rel="stylesheet" href="./style.css" />
+    <title>Inequality Research</title>
+    <link rel="stylesheet" href="./app/bundle.css?v=19eaf8b9" />
   </head>
   <body>
-    <a class="skip-link" href="#workspace">Skip to workspace</a>
+    <a class="skip-link" href="#workspace">Skip to calculator</a>
 
     <header class="site-header">
       <div class="container-fluid site-header-inner">
-        <h1 class="site-title">Inequality research workspace</h1>
-        <nav class="site-nav" aria-label="Page sections">
-          <a href="#reading-notes">Before you read</a>
-          <a href="#guide">Background</a>
-          <a href="#workspace">Workspace</a>
-          <a href="#interpretation">Interpretation</a>
-          <a href="#countries">Countries</a>
-          <a
-            class="paper-link"
-            href="https://github.com/AtanasBobev/lorenz-inequality-estimation/blob/main/docs/Senior_Project_Cumulative_Draft.docx"
-            >Read the paper &#8599;</a
-          >
-        </nav>
-        <span id="badgeStatus" class="badge badge-dark" role="status" aria-live="polite"
-          >Ready</span
+        <h1 class="site-title">Inequality Research</h1>
+        <a
+          class="paper-link"
+          href="https://github.com/AtanasBobev/lorenz-inequality-estimation/blob/main/docs/Senior_Project_Cumulative_Draft.docx"
+          >Read the paper &#8599;</a
         >
       </div>
     </header>
 
     <main class="container-fluid app-layout">
-      <section id="reading-notes" class="reading-note" aria-labelledby="reading-notes-title">
-        <h2 id="reading-notes-title">Reading these estimates</h2>
-        <p>
-          Please keep a few honest limits in mind as you explore the numbers below. When we connect
-          the published income-group points with straight lines, that gives an exact floor (lower
-          bound) for any valid income curve, while the top end of the displayed range is a close
-          estimate rather than a strict ceiling. Seeing the Gini index fall inside that range simply
-          confirms the math agrees with your table—it is not a statistical confidence interval and
-          cannot guarantee the exact real-world figure.
-        </p>
-        <p>
-          Because grouped tables leave out what happens inside each bracket, estimates for the
-          richest 1% and for poverty rates depend on which curve shape you choose. If you enter
-          group shares that contradict one another, the smoothing step does its best to adjust them,
-          though it cannot turn contradictory numbers into a valid curve. Finally, when the
-          top-earner tail model encounters an extreme case—or uses a manual exponent—it falls back
-          to a safe value that can leave a small bend where the two parts of the curve meet.
-        </p>
-      </section>
-
       <section id="guide" class="guide-section" aria-labelledby="guide-title">
-        <h2 id="guide-title" class="section-heading">A short guide for first-time readers</h2>
-        <div class="guide-grid">
-          <article class="guide-item">
-            <h3>What is a Gini coefficient?</h3>
-            <p>
-              The Gini coefficient is a single number that summarizes how unevenly income is shared
-              across a country. It runs from <strong>0</strong> (every person earns the exact same
-              amount) to <strong>1</strong> (one person takes all the income and everyone else gets
-              nothing). You will often see it written on a 0–100 scale as well, so 0.34 and 34 mean
-              the same thing. In practice, most countries fall between roughly 0.24 and 0.63.
-            </p>
-          </article>
+        <h2 id="guide-title" class="section-heading first-heading">
+          How income inequality is measured
+        </h2>
 
-          <article class="guide-item">
-            <h3>What is a Lorenz curve?</h3>
-            <p>
-              Imagine lining up everyone in a country from the lowest earner to the highest earner.
-              The Lorenz curve plots what share of total national income the bottom 20%, bottom 50%,
-              or bottom 80% hold altogether. If everyone earned the same, the curve would be a
-              straight diagonal line. The further the curve sags below that diagonal, the wider the
-              gap between lower and higher earners. The Gini coefficient is simply twice the area
-              between the diagonal and the curve.
-            </p>
-          </article>
+        <article class="topic-block">
+          <h3>Why income inequality matters</h3>
+          <p>
+            When people talk about an economy, they often quote one headline number: the average
+            income. An average can tell you how much money flows through a country overall, yet it
+            hides how that money reaches actual households. Two towns can report the exact same
+            average income and feel like completely different places to live.
+          </p>
+          <p>
+            In everyday life, inequality shapes whether a regular full-time job covers rent, food,
+            and medical bills. It decides whether one unexpected repair pushes a family into debt,
+            and whether children growing up in poorer neighborhoods have a real chance to move
+            ahead. To see past the average, economists measure not just how big the pie is, but how
+            it is divided.
+          </p>
+          <figure class="diagram-figure">
+            <div id="diagram-human-inequality"></div>
+            <figcaption>
+              Two imaginary five-household towns with the exact same average income of $40,000 a
+              year. In Town A, every household sits comfortably near the average. In Town B, one
+              high earner pulls the average up while four of five families live far below it.
+            </figcaption>
+          </figure>
+        </article>
 
-          <article class="guide-item">
-            <h3>What is the problem with the data?</h3>
-            <p>
-              To protect privacy and keep reports readable, statistical offices rarely release every
-              household’s exact income. Instead, they publish a small summary table of 5 or 10
-              groups (such as the poorest 10%, the next 10%, and so on). That leaves blank gaps
-              between points: we cannot directly see who sits just below a chosen poverty line, and
-              the very rich—like the top 1% or top 0.1%—are lumped together inside the top 10% or
-              20% group.
-            </p>
-          </article>
+        <article class="topic-block">
+          <h3>What is a Gini coefficient?</h3>
+          <p>
+            The
+            <a href="https://en.wikipedia.org/wiki/Gini_coefficient" target="_blank" rel="noopener"
+              >Gini coefficient</a
+            >, introduced by
+            <a href="https://en.wikipedia.org/wiki/Corrado_Gini" target="_blank" rel="noopener"
+              >Corrado Gini</a
+            >
+            in 1912, sums up a country's income gap in one number between <strong>0</strong> and
+            <strong>1</strong>. A score of 0 means every person earns the exact same amount. A score
+            of 1 means one person takes all the income and everyone else gets nothing. Many reports
+            multiply the score by 100, so 0.34 and 34 mean the same thing. In practice, real
+            countries fall between roughly 0.21 and 0.63.
+          </p>
+          <p>
+            When comparing countries, it also helps to check what kind of income was measured.
+            European and World Bank numbers usually count disposable income after taxes and
+            benefits, adjusted for household size. Some countries publish household consumption
+            instead of income, which tends to look more equal because families smooth spending over
+            time. Other surveys, such as the US Census CPS table further down this page, measure
+            gross household income before taxes, which almost always gives a higher Gini score.
+          </p>
+          <figure class="diagram-figure">
+            <div id="diagram-gini-scale"></div>
+            <figcaption>
+              Five real-world benchmarks on the 0 to 1 Gini scale. Most national figures sit inside
+              the shaded band between 0.24 and 0.63.
+            </figcaption>
+          </figure>
+        </article>
 
-          <article class="guide-item">
-            <h3>What does this tool solve?</h3>
-            <p>
-              This workspace fills in those gaps by drawing a smooth, realistic Lorenz curve through
-              the few published group totals. It keeps incomes rising steadily from poorest to
-              richest and can attach a dedicated top-earner tail for the highest incomes. From that
-              single curve, it estimates the Gini index, the Palma ratio, poverty rates, and top
-              income shares—all computed directly in your browser.
-            </p>
-          </article>
-        </div>
+        <article class="topic-block">
+          <h3>What is a Lorenz curve?</h3>
+          <p>
+            The
+            <a href="https://en.wikipedia.org/wiki/Lorenz_curve" target="_blank" rel="noopener"
+              >Lorenz curve</a
+            >, proposed by
+            <a href="https://en.wikipedia.org/wiki/Max_O._Lorenz" target="_blank" rel="noopener"
+              >Max O. Lorenz</a
+            >
+            in 1905, shows the full shape of inequality instead of shrinking it into one number.
+            Line everyone up from the lowest earner to the highest earner, then plot what share of
+            total national income the bottom 20%, the bottom 50%, or the bottom 80% take home
+            together. If everyone earned the exact same amount, the curve would be a straight
+            diagonal line from (0%, 0%) to (100%, 100%).
+          </p>
+          <p>
+            The further the curve drops below that diagonal, the wider the gap between lower and
+            higher earners. The Gini coefficient is simply twice the shaded area between the
+            diagonal line and the curve. At any point along the horizontal axis, the steepness
+            (slope) of the curve tells you how much someone at that rank earns compared with the
+            national average: a slope of 0.5 means half the average, and a slope of 2.0 means twice
+            the average.
+          </p>
+          <figure class="diagram-figure">
+            <div id="diagram-lorenz-curve"></div>
+            <figcaption>
+              Bulgaria's 2022 Lorenz curve built from 10 published income groups. The deeper the
+              curve bends away from the dashed diagonal, the larger Area A and the higher the Gini.
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="topic-block">
+          <h3>What is the problem with grouped data?</h3>
+          <p>
+            Statistical agencies such as
+            <a
+              href="https://ec.europa.eu/eurostat/web/income-and-living-conditions"
+              target="_blank"
+              rel="noopener"
+              >Eurostat</a
+            >, the
+            <a
+              href="https://www.census.gov/topics/income-poverty/income.html"
+              target="_blank"
+              rel="noopener"
+              >US Census Bureau</a
+            >, and the
+            <a href="https://pip.worldbank.org/" target="_blank" rel="noopener"
+              >World Bank Poverty and Inequality Platform</a
+            >
+            do not publish every household's exact income, mostly to protect privacy. Instead, they
+            release compact tables with 5 groups (quintiles) or 10 groups (deciles), listing each
+            group's share of total income.
+          </p>
+          <p>
+            Those summaries leave big blank spaces between the published points. You cannot tell
+            directly how many people fall below a chosen poverty line when that line sits in the
+            middle of a bracket. Even more importantly, the very richest 1% and 0.1% are lumped
+            together with everyone else inside the top 10% or 20% slice.
+          </p>
+          <figure class="diagram-figure">
+            <div id="diagram-grouped-data"></div>
+            <figcaption>
+              What a 5-group published table actually gives us (Bulgaria, 2022). Everything inside
+              each vertical band is missing, including the entire top 20% of earners.
+            </figcaption>
+          </figure>
+        </article>
       </section>
 
-      <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
-        <h2 id="workspace-heading" class="section-heading">Interactive workspace</h2>
+      <section id="approaches" class="guide-section" aria-labelledby="approaches-title">
+        <h2 id="approaches-title" class="section-heading">
+          Four ways to fill in the missing curve
+        </h2>
+        <p class="section-intro">
+          To turn a handful of dots back into a usable curve, we have to draw a line through the
+          empty spaces. Below are four common ways to do that, starting with the simplest guess and
+          moving step by step to the method used in this calculator.
+        </p>
 
-        <div
-          id="alertContainer"
-          class="alert alert-dark mb-3"
-          style="display: none"
-          role="alert"
-          aria-live="polite"
-        >
-          <div class="d-flex justify-content-between align-items-start">
-            <div id="alertContent" class="alert-content"></div>
-            <button id="btnAutoRepair" class="btn btn-sm btn-dark ms-3 text-nowrap">
-              Auto-repair table
-            </button>
-          </div>
-        </div>
-
-        <div class="row g-3">
-          <div class="col-left">
-            <div class="card mb-3">
-              <div class="card-header d-flex justify-content-between align-items-center">
-                <h3>Dataset &amp; observations</h3>
-                <button
-                  id="btnTogglePaste"
-                  aria-controls="boxPasteArea"
-                  aria-expanded="false"
-                  class="btn btn-sm btn-outline-secondary"
-                >
-                  Paste data
-                </button>
-              </div>
-              <div class="card-body">
-                <div class="mb-3">
-                  <label for="selectPreset" class="form-label">Dataset</label>
-                  <select id="selectPreset" class="form-select">
-                    <optgroup label="Country &amp; regional surveys">
-                      <option value="bg_nsi_2022">Bulgaria — NSI 2022 (deciles, EUR)</option>
-                      <option value="bg_nsi_quintiles">Bulgaria — NSI 2022 (quintiles, EUR)</option>
-                      <option value="eurostat_2022">EU-27 — Eurostat 2022 (EUR PPS)</option>
-                      <option value="no_wb_2022">Norway — World Bank 2022 (EUR PPS)</option>
-                      <option value="de_wb_2022">Germany — World Bank 2022 (EUR PPS)</option>
-                      <option value="us_census_2022">United States — Census CPS 2022 (USD)</option>
-                      <option value="br_wb_2022">Brazil — World Bank 2022 (USD PPP)</option>
-                      <option value="za_wb_2014">South Africa — World Bank 2014 (USD PPP)</option>
-                    </optgroup>
-                    <optgroup label="Synthetic benchmarks">
-                      <option value="syn_lognormal">Synthetic Log-Normal (σ = 0.70)</option>
-                      <option value="syn_singh_maddala">Synthetic Singh-Maddala</option>
-                      <option value="syn_dagum">Synthetic Dagum</option>
-                    </optgroup>
-                  </select>
-                  <div id="datasetConcept" class="form-text"></div>
-                </div>
-
-                <div class="mb-3">
-                  <label for="selectComparePreset" class="form-label"
-                    >Compare with another curve</label
-                  >
-                  <select id="selectComparePreset" class="form-select">
-                    <option value="">None (single curve)</option>
-                    <option value="bg_nsi_2022">Bulgaria — NSI 2022 (deciles)</option>
-                    <option value="eurostat_2022">EU-27 — Eurostat 2022</option>
-                    <option value="no_wb_2022">Norway — World Bank 2022</option>
-                    <option value="de_wb_2022">Germany — World Bank 2022</option>
-                    <option value="us_census_2022">United States — Census CPS 2022</option>
-                    <option value="br_wb_2022">Brazil — World Bank 2022</option>
-                    <option value="za_wb_2014">South Africa — World Bank 2014</option>
-                  </select>
-                </div>
-
-                <div
-                  id="boxPasteArea"
-                  class="mb-3 p-2 bg-light border rounded"
-                  style="display: none"
-                >
-                  <label for="txtRawInput" class="form-label mb-1">
-                    Paste comma, tab, or semicolon separated pairs (p, L):
-                  </label>
-                  <textarea
-                    id="txtRawInput"
-                    class="form-control font-monospace mb-2"
-                    rows="4"
-                    placeholder="0.0, 0.0&#10;0.2, 0.059&#10;0.4, 0.174&#10;0.6, 0.342&#10;0.8, 0.580&#10;1.0, 1.0"
-                  ></textarea>
-                  <div class="d-flex justify-content-end">
-                    <button id="btnApplyPaste" class="btn btn-sm btn-dark py-1 px-3">
-                      Apply pasted data
-                    </button>
-                  </div>
-                </div>
-
-                <div class="mb-3">
-                  <label for="fileInput" class="form-label">Upload file (.csv, .tsv, .json)</label>
-                  <input
-                    type="file"
-                    id="fileInput"
-                    class="form-control form-control-sm"
-                    accept=".csv,.tsv,.json,.txt"
-                  />
-                </div>
-
-                <div class="mb-2">
-                  <div class="d-flex justify-content-between align-items-center mb-1">
-                    <span class="form-label mb-0">Cumulative shares</span>
-                    <span class="text-muted form-hint">(0, 0) and (1, 1) are fixed</span>
-                  </div>
-                  <div class="table-responsive knot-table-wrap">
-                    <table class="table table-sm table-bordered table-hover align-middle mb-0">
-                      <thead class="table-light">
-                        <tr>
-                          <th style="width: 32px" class="text-center">#</th>
-                          <th>Population (p)</th>
-                          <th>Income (L)</th>
-                          <th style="width: 46px"></th>
-                        </tr>
-                      </thead>
-                      <tbody id="quantilesTableBody"></tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div class="d-flex justify-content-between align-items-center gap-2 mt-2 flex-wrap">
-                  <button id="btnAddRow" class="btn btn-sm btn-outline-dark">+ Add row</button>
-                  <button id="btnExportCsv" type="button" class="btn btn-sm btn-outline-secondary">
-                    Export CSV
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="card mb-3">
-              <div class="card-header">
-                <h3>Curve settings</h3>
-              </div>
-              <div class="card-body">
-                <div class="mb-3">
-                  <label for="selectModelType" class="form-label">Method</label>
-                  <select id="selectModelType" class="form-select">
-                    <option value="hybrid">Hybrid: smooth curve + Pareto top tail</option>
-                    <option value="gpc">Generalized Pareto tail (varying α)</option>
-                    <option value="pchip">Steady monotone curve (PCHIP)</option>
-                    <option value="cubicspline">Classic smooth spline (Natural cubic)</option>
-                  </select>
-                  <div id="modelDescription" class="form-text mt-1"></div>
-                </div>
-
-                <div class="mb-3 splice-control-box">
-                  <div class="splice-header mb-2">
-                    <label for="rangeSplice" class="form-label mb-0"
-                      >Where the top tail starts (p*)</label
-                    >
-                    <div class="splice-value-input">
-                      <span class="text-muted splice-value-prefix">p* =</span>
-                      <input
-                        type="number"
-                        id="numSplice"
-                        class="form-control form-control-sm text-center splice-number"
-                        min="0.60"
-                        max="0.95"
-                        step="0.01"
-                        value="0.90"
-                      />
-                    </div>
-                  </div>
-                  <input
-                    type="range"
-                    id="rangeSplice"
-                    class="form-range"
-                    min="0.60"
-                    max="0.95"
-                    step="0.01"
-                    value="0.90"
-                    aria-valuetext="0.90"
-                  />
-                  <div class="splice-ticks" aria-hidden="true">
-                    <div class="splice-tick splice-tick-start">
-                      <span class="splice-tick-num">0.60</span>
-                      <span class="splice-tick-label">Coarse</span>
-                    </div>
-                    <div class="splice-tick">
-                      <span class="splice-tick-num">0.80</span>
-                      <span class="splice-tick-label">Quintiles</span>
-                    </div>
-                    <div class="splice-tick">
-                      <span class="splice-tick-num">0.90</span>
-                      <span class="splice-tick-label">Deciles</span>
-                    </div>
-                    <div class="splice-tick splice-tick-end">
-                      <span class="splice-tick-num">0.95</span>
-                      <span class="splice-tick-label">Ventiles</span>
-                    </div>
-                  </div>
-                  <div class="splice-actions">
-                    <button
-                      id="btnAutoSelectKnot"
-                      type="button"
-                      class="btn btn-sm btn-outline-dark splice-auto-btn"
-                      title="Suggest a join point p* balancing fit and smoothness"
-                    >
-                      Suggest p*
-                    </button>
-                    <span
-                      id="badgeOptimalKnot"
-                      class="badge badge-dark splice-result-badge"
-                      style="display: none"
-                    ></span>
-                  </div>
-                </div>
-
-                <div class="mb-3">
-                  <label for="inputMeanIncome" class="form-label">Average income (μ)</label>
-                  <div class="input-group input-group-sm">
-                    <span id="labelCurrency" class="input-group-text">EUR</span>
-                    <input
-                      type="number"
-                      id="inputMeanIncome"
-                      class="form-control"
-                      value="5032"
-                      min="1"
-                      step="10"
-                    />
-                  </div>
-                  <div class="form-text">Turns percentage shares into money amounts.</div>
-                </div>
-
-                <div class="mb-0">
-                  <label for="inputPoverty" class="form-label">Poverty line (z)</label>
-                  <div class="input-group input-group-sm">
-                    <span id="labelPovertyCurrency" class="input-group-text">EUR</span>
-                    <input
-                      type="number"
-                      id="inputPoverty"
-                      class="form-control"
-                      value="3092"
-                      min="1"
-                      step="10"
-                    />
-                  </div>
-                  <div class="form-text">
-                    Used to estimate the share of people earning below this line.
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-right">
-            <div class="card mb-3 results-card">
-              <div class="card-header">
-                <h3>Key estimates</h3>
-              </div>
-              <div class="card-body p-0">
-                <dl class="metrics-grid">
-                  <div class="metric-primary">
-                    <dt>Gini index</dt>
-                    <dd id="outGini">—</dd>
-                  </div>
-                  <div class="metric-primary">
-                    <dt>Poverty rate</dt>
-                    <dd id="outHeadcount">—</dd>
-                  </div>
-                  <div>
-                    <dt>Approximate range [G_L, Ĝ_U]</dt>
-                    <dd id="outGastwirth">—</dd>
-                  </div>
-                  <div>
-                    <dt>Palma ratio (top 10% / bottom 40%)</dt>
-                    <dd id="outPalma">—</dd>
-                  </div>
-                  <div>
-                    <dt>Sen welfare index · μ(1 − G)</dt>
-                    <dd id="outSen">—</dd>
-                  </div>
-                  <div>
-                    <dt>Pareto tail exponent (α)</dt>
-                    <dd id="outAlpha">—</dd>
-                  </div>
-                  <div>
-                    <dt id="labelBenchmarkGini">Reference Gini</dt>
-                    <dd id="outBenchmarkGini">—</dd>
-                  </div>
-                  <div>
-                    <dt id="labelErrorGini">Difference from reference</dt>
-                    <dd id="outErrorGini">—</dd>
-                  </div>
-                  <div>
-                    <dt>Top 1% share / sensitivity ε_z</dt>
-                    <dd id="outTop1AndElasticity">—</dd>
-                  </div>
-                  <div>
-                    <dt>Top 10% / Top 0.1% share</dt>
-                    <dd id="outTop10And01">—</dd>
-                  </div>
-                  <div>
-                    <dt>Poverty gap (FGT₁ / FGT₂)</dt>
-                    <dd id="outPovertyGap">—</dd>
-                  </div>
-                  <div>
-                    <dt>Theil T / Atkinson (ε = 0.5)</dt>
-                    <dd id="outTheilAtkinson">—</dd>
-                  </div>
-                </dl>
-              </div>
-            </div>
-
-            <div class="card mb-3 lorenz-card">
-              <div class="card-header">
-                <h3>Lorenz curve</h3>
-                <button id="btnExportPng" type="button" class="btn btn-sm btn-outline-secondary">
-                  Save PNG
-                </button>
-              </div>
-              <div class="card-body">
-                <div id="chartHoverReadout" class="chart-hover-readout">
-                  Hover over either chart to inspect values at any point.
-                </div>
-                <div class="canvas-wrapper lorenz-canvas-wrap">
-                  <canvas
-                    id="canvasLorenz"
-                    role="img"
-                    aria-label="Reconstructed Lorenz curve, observed grouped-data chords, equality line, splice point and poverty headcount"
-                  ></canvas>
-                </div>
-                <div class="legend-bar mt-2">
-                  <div class="legend-item">
-                    <span class="legend-icon line-lorenz"></span> Reconstructed curve
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-icon line-chords"></span> Observed group chords
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-icon line-equality"></span> Line of equality
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-icon mark-splice"></span> Tail join point (p*)
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-icon mark-poverty"></span> Poverty rate (H)
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-icon mark-knot"></span> Published group points
-                  </div>
-                  <div id="compareLegendItem" class="legend-item" style="display: none">
-                    <span class="legend-icon line-compare"></span>
-                    <span>Comparison curve</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="card mb-3 derivative-card">
-              <div class="card-header">
-                <h3>Income along the curve (relative to average)</h3>
-              </div>
-              <div class="card-body">
-                <div class="canvas-wrapper deriv-canvas-wrap">
-                  <canvas
-                    id="canvasDerivative"
-                    role="img"
-                    aria-label="Normalized marginal income gradient L'(p) and solved poverty headcount root"
-                  ></canvas>
-                </div>
-                <div class="legend-bar mt-2">
-                  <div class="legend-item">
-                    <span class="legend-icon line-deriv"></span> Income relative to average
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-icon line-thresh"></span> Poverty line relative to average
-                  </div>
-                  <div class="legend-item">
-                    <span class="legend-icon mark-root"></span> Poverty rate cutoff (H)
-                  </div>
-                </div>
-                <p class="chart-note">
-                  Vertical scale stops at 3.5× average income so the very top tail stays readable.
-                </p>
-              </div>
-            </div>
-
-            <section
-              id="interpretation"
-              class="card mb-3 interpretation-box"
-              aria-labelledby="interpretation-title"
+        <article class="topic-block">
+          <h3>Approach 1: Simply connecting the dots (straight lines)</h3>
+          <p>
+            The most obvious idea is to connect every published dot to the next with a straight line
+            segment, often called a chord. It takes no math and never goes out of bounds.
+          </p>
+          <p>
+            The catch is that a real Lorenz curve always bends outward like a smile. A straight line
+            connecting two dots on a smile always cuts across the inside of the bend, sitting too
+            high. That shrinks the shaded area between the diagonal and the curve, so straight lines
+            always understate inequality. On the standard 5-group benchmark shown below, straight
+            lines give a Gini of <strong>0.354</strong> instead of the true <strong>0.379</strong>,
+            understating inequality by <strong>6.8%</strong>. On Bulgaria's 5-group table, straight
+            lines give <strong>0.338</strong> instead of the published <strong>0.384</strong>, which
+            is <strong>12.0%</strong> too low.
+          </p>
+          <p>
+            Even so, straight lines are still useful: as
+            <a href="https://doi.org/10.2307/1924153" target="_blank" rel="noopener"
+              >Gastwirth (1972)</a
             >
-              <div class="card-header">
-                <h3 id="interpretation-title">Interpreting these results</h3>
-              </div>
-              <div class="card-body">
-                <div id="outInterpretation">
-                  <p class="interpretation-empty">
-                    Select a dataset or enter income shares to read a plain-English summary of the
-                    estimates.
-                  </p>
-                </div>
-              </div>
-            </section>
+            showed, the straight-line Gini is a guaranteed floor. No valid smooth Lorenz curve
+            through those dots can have a lower Gini.
+          </p>
+          <figure class="diagram-figure">
+            <div id="diagram-chords"></div>
+            <figcaption>
+              Straight lines cut across the bend of the true curve, losing the shaded grey slivers.
+              Inside every bracket, straight lines pretend everyone earns the exact same amount.
+            </figcaption>
+          </figure>
+        </article>
 
-            <details class="advanced-details comparison-card">
-              <summary>Advanced: in-sample model comparison (AICc)</summary>
-              <div class="advanced-body">
-                <div class="table-responsive">
-                  <table
-                    class="table table-sm table-bordered table-hover mb-0 align-middle model-selection-table"
-                  >
-                    <thead class="table-light">
-                      <tr>
-                        <th>Candidate Model</th>
-                        <th class="text-center" style="width: 45px" title="Free parameters">k</th>
-                        <th class="text-end" title="Root Mean Squared Error on observed points">
-                          RMSE
-                        </th>
-                        <th class="text-end" title="Maximized Gaussian Log-Likelihood">
-                          Log-Likelihood
-                        </th>
-                        <th class="text-end" title="Corrected AIC (lower is better)">AICc (↓)</th>
-                        <th class="text-end" title="Difference from best AICc">ΔAICc</th>
-                        <th class="text-end" title="Relative in-sample Akaike weight">Weight</th>
-                        <th class="text-end" title="Evidence ratio">Evidence</th>
-                      </tr>
-                    </thead>
-                    <tbody id="modelSelectionTableBody"></tbody>
-                  </table>
-                </div>
-                <div class="advanced-footer">
-                  <span>
-                    All three methods pass directly through the published points, so in-sample AICc
-                    is exploratory rather than proof of accuracy between groups.
-                  </span>
-                  <span id="badgeBestModel" class="badge badge-secondary"
-                    >Lowest in-sample AICc: —</span
-                  >
-                </div>
-                <div class="table-responsive" style="border-top: 1px solid var(--rule)">
-                  <table
-                    class="table table-sm table-bordered table-hover mb-0 align-middle model-selection-table"
-                  >
-                    <thead class="table-light">
-                      <tr>
-                        <th>Leave-one-out CV (out-of-sample)</th>
-                        <th class="text-center">Held out</th>
-                        <th class="text-end">CV RMSE</th>
-                        <th class="text-end">CV MAE</th>
-                        <th class="text-end">Max error</th>
-                      </tr>
-                    </thead>
-                    <tbody id="loocvTableBody"></tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-          </div>
-        </div>
+        <article class="topic-block">
+          <h3>Approach 2: Classic smooth curves (cubic splines)</h3>
+          <p>
+            If straight lines have sharp corners, the next idea is to bend a smooth curve through
+            all the dots. Mathematicians call the classic version a natural cubic spline. You can
+            picture it as a thin, flexible wooden strip pinned onto each dot so it curves smoothly
+            without any sudden kinks.
+          </p>
+          <p>
+            On fairly even income tables, a cubic spline looks great. On unequal tables, however,
+            the strip gets pulled sharply upward in the richest 20% slice. Because it has to stay
+            smooth at every pin, it springs backward in the middle to compensate, leaving a subtle
+            bulge. You can spot the damage immediately in the right-hand chart below, which plots
+            the curve's slope (implied income compared with the national average). Between the 50th
+            and 65th percentile, the slope plunges from <strong>0.40x</strong> average down to
+            <strong>0.05x</strong> average. That would mean richer households earn eight times less
+            than poorer ones, which cannot happen when people are lined up poorest to richest.
+          </p>
+          <figure class="diagram-figure">
+            <div id="diagram-cubic-spline"></div>
+            <figcaption>
+              On a steep 5-group table, the cubic spline looks almost fine at a glance (left), yet
+              its implied income curve collapses backward between 50% and 65% (right).
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="topic-block">
+          <h3>Approach 3: Shape-preserving curves (PCHIP)</h3>
+          <p>
+            To stop the curve from swinging backward, we can use a shape-preserving spline
+            introduced by
+            <a href="https://doi.org/10.1137/0717021" target="_blank" rel="noopener"
+              >Fritsch and Carlson (1980)</a
+            >, usually called PCHIP. Instead of letting one steep bracket yank the entire wooden
+            strip out of shape, PCHIP picks the tilt at each dot using only its immediate neighbors.
+            This workspace also checks and adjusts slopes so implied incomes keep rising steadily
+            from poorest to richest.
+          </p>
+          <p>
+            That completely removes the impossible backward dip (left panel below) and cuts the Gini
+            error roughly in half, giving <strong>0.371</strong> against the true
+            <strong>0.379</strong> on the 5-group benchmark. Yet one problem remains in the very top
+            corner: ordinary polynomial curves bend too gently at the far right edge. In the
+            right-hand panel, plain PCHIP puts the richest 1% at only <strong>2.7%</strong> of total
+            income, missing nearly half of the true <strong>5.2%</strong> share.
+          </p>
+          <figure class="diagram-figure">
+            <div id="diagram-pchip"></div>
+            <figcaption>
+              PCHIP keeps implied incomes steadily rising with no backward dip (left). Inside the
+              top 20%, however, it bends too gently and misses the sharp concentration in the top 1%
+              (right).
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="topic-block">
+          <h3>Approach 4: Adding a dedicated top-earner tail (Pareto and Generalized Pareto)</h3>
+          <p>
+            In real economies, the very highest earners follow a different pattern than the middle
+            of the population: incomes stretch out far to the right in what economists call a
+            <a
+              href="https://en.wikipedia.org/wiki/Pareto_distribution"
+              target="_blank"
+              rel="noopener"
+              >Pareto tail</a
+            >. Rather than forcing one simple curve to handle both middle earners and billionaires,
+            this tool joins two curves together.
+          </p>
+          <p>
+            Across most of the population, it uses the steady PCHIP curve so there are no artificial
+            wobbles. Then, at a chosen join point <code>p*</code> (for example, the 80th or 90th
+            percentile), it hands off smoothly to a dedicated Pareto tail. A second option uses a
+            <a
+              href="https://wid.world/document/generalized-pareto-curves-theory-and-applications-2017/"
+              target="_blank"
+              rel="noopener"
+              >Generalized Pareto Curve</a
+            >
+            (Blanchet, Fournier, and Piketty), which lets the steepness of that tail vary gradually
+            across the very top brackets.
+          </p>
+          <p>
+            On the same 5-group benchmark below, adding the Pareto tail brings the Gini to
+            <strong>0.3794</strong> (matching the true 0.3794) and lifts the top 1% estimate from
+            <strong>2.7%</strong> to <strong>5.8%</strong> (close to the true 5.2%). From that
+            single continuous curve, the calculator below computes the Gini, the
+            <a
+              href="https://en.wikipedia.org/wiki/Income_inequality_metrics#Palma_ratio"
+              target="_blank"
+              rel="noopener"
+              >Palma ratio</a
+            >, top income shares,
+            <a
+              href="https://en.wikipedia.org/wiki/Foster%E2%80%93Greer%E2%80%93Thorbecke_indices"
+              target="_blank"
+              rel="noopener"
+              >Foster-Greer-Thorbecke poverty rates and gaps</a
+            >, the
+            <a href="https://en.wikipedia.org/wiki/Theil_index" target="_blank" rel="noopener"
+              >Theil index</a
+            >, and the
+            <a href="https://en.wikipedia.org/wiki/Atkinson_index" target="_blank" rel="noopener"
+              >Atkinson index</a
+            >, all directly in your browser.
+          </p>
+          <figure class="diagram-figure">
+            <div id="diagram-pareto-tail"></div>
+            <figcaption>
+              Zoomed into the richest 40% of the population. Splicing a Pareto tail at
+              <code>p* = 0.80</code> tracks the true bend far more closely than plain PCHIP or
+              straight lines.
+            </figcaption>
+          </figure>
+        </article>
       </section>
 
       <section id="countries" class="countries-section" aria-labelledby="countries-title">
         <h2 id="countries-title" class="section-heading">Gini coefficients around the world</h2>
-        <p class="countries-intro">
-          To put any number from the workspace into perspective, the table below lists official Gini
-          coefficients across twelve economies—from some of the most equal to the most unequal.
-          Click <strong>Load</strong> on any row with a built-in dataset to explore its curve above.
+        <p class="section-intro">
+          Below are 22 published benchmarks from modern economies and historical transition surveys,
+          sorted from lowest to highest Gini. Every row includes a built-in decile dataset: click
+          <strong>Load</strong> to open its reconstructed curve in the calculator below.
         </p>
 
         <div class="table-responsive">
           <table class="table countries-table">
-            <thead class="table-light">
+            <thead>
               <tr>
-                <th>Country / region</th>
-                <th class="text-end">Gini (0–1)</th>
-                <th>How it compares</th>
-                <th>Source &amp; year</th>
-                <th class="text-center">Explore</th>
+                <th>Country / historical survey</th>
+                <th class="gini-col-head">Gini (0 to 1)</th>
+                <th>Level</th>
+                <th>Source and year</th>
+                <th class="text-center">Data</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Slovakia</td>
-                <td class="text-end num-cell">0.241</td>
+                <td class="country-name">Hungary (People's Republic)</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.209</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 30%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>Very low</td>
-                <td>World Bank (~2022)</td>
-                <td class="text-center text-muted">—</td>
+                <td class="source-cell">World Bank PIP (1987)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="hu_pr_1987"
+                  >
+                    Load
+                  </button>
+                </td>
               </tr>
               <tr>
-                <td>Slovenia</td>
-                <td class="text-end num-cell">0.244</td>
-                <td>Very low</td>
-                <td>World Bank (~2022)</td>
-                <td class="text-center text-muted">—</td>
+                <td class="country-name">India</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.230*</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 33%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>Very low*</td>
+                <td class="source-cell">World Bank PIP (2023)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="in_wb_2023"
+                  >
+                    Load
+                  </button>
+                </td>
               </tr>
               <tr>
-                <td>Norway</td>
-                <td class="text-end num-cell">0.269</td>
+                <td class="country-name">Bulgaria (People's Republic)</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.234*</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 33%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>Very low*</td>
+                <td class="source-cell">World Bank PIP (1989)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="bg_pr_1989"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td class="country-name">Slovakia</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.238</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 34%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>Very low</td>
+                <td class="source-cell">World Bank PIP (2023)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="sk_wb_2023"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td class="country-name">Slovenia</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.247</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 35%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>Very low</td>
+                <td class="source-cell">World Bank PIP (2023)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="si_wb_2023"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td class="country-name">Norway</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.269</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 38%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>Low</td>
-                <td>World Bank (2022)</td>
+                <td class="source-cell">World Bank (2022)</td>
                 <td class="text-center">
                   <button
                     type="button"
@@ -614,10 +477,39 @@
                 </td>
               </tr>
               <tr>
-                <td>EU-27 average</td>
-                <td class="text-end num-cell">0.296</td>
+                <td class="country-name">China (Early reform)</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.282</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 40%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>Low</td>
+                <td class="source-cell">World Bank PIP (1981)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="cn_wb_1981"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td class="country-name">EU-27 average</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.296</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 42%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>Low to moderate</td>
-                <td>Eurostat EU-SILC (2022)</td>
+                <td class="source-cell">Eurostat EU-SILC (2022)</td>
                 <td class="text-center">
                   <button
                     type="button"
@@ -629,31 +521,105 @@
                 </td>
               </tr>
               <tr>
-                <td>France</td>
-                <td class="text-end num-cell">0.318</td>
+                <td class="country-name">France</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.318</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 45%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>Moderate</td>
-                <td>World Bank (~2022)</td>
-                <td class="text-center text-muted">—</td>
+                <td class="source-cell">World Bank PIP (2023)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="fr_wb_2023"
+                  >
+                    Load
+                  </button>
+                </td>
               </tr>
               <tr>
-                <td>Japan</td>
-                <td class="text-end num-cell">0.323</td>
+                <td class="country-name">Japan</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.323</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 46%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>Moderate</td>
-                <td>World Bank (~2022)</td>
-                <td class="text-center text-muted">—</td>
+                <td class="source-cell">World Bank PIP (2020)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="jp_wb_2020"
+                  >
+                    Load
+                  </button>
+                </td>
               </tr>
               <tr>
-                <td>United Kingdom</td>
-                <td class="text-end num-cell">0.331</td>
+                <td class="country-name">United Kingdom</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.324</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 46%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>Moderate</td>
-                <td>ONS (FYE 2023)</td>
-                <td class="text-center text-muted">—</td>
+                <td class="source-cell">World Bank PIP (2021)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="uk_wb_2021"
+                  >
+                    Load
+                  </button>
+                </td>
               </tr>
               <tr>
-                <td>Germany</td>
-                <td class="text-end num-cell">0.337</td>
+                <td class="country-name">Russia</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.330</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 47%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>Moderate</td>
-                <td>World Bank (2022)</td>
+                <td class="source-cell">World Bank PIP (2023)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="ru_wb_2023"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td class="country-name">Germany</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.337</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 48%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>Moderate</td>
+                <td class="source-cell">World Bank (2022)</td>
                 <td class="text-center">
                   <button
                     type="button"
@@ -665,10 +631,83 @@
                 </td>
               </tr>
               <tr>
-                <td>Bulgaria</td>
-                <td class="text-end num-cell">0.384</td>
+                <td class="country-name">Nigeria</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.339*</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 48%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>Moderate*</td>
+                <td class="source-cell">World Bank PIP (2022)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="ng_wb_2022"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td class="country-name">Indonesia</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.344*</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 49%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>Moderate*</td>
+                <td class="source-cell">World Bank PIP (2025)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="id_wb_2025"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td class="country-name">China</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.360*</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 51%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>Moderately high*</td>
+                <td class="source-cell">World Bank PIP (2022)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="cn_wb_2022"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td class="country-name">Bulgaria</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.384</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill" style="width: 55%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>Moderately high</td>
-                <td>NSI (2022)</td>
+                <td class="source-cell">NSI (2022)</td>
                 <td class="text-center">
                   <button
                     type="button"
@@ -680,10 +719,61 @@
                 </td>
               </tr>
               <tr>
-                <td>United States</td>
-                <td class="text-end num-cell">0.488 <span class="text-muted">(0.418*)</span></td>
+                <td class="country-name">Mexico</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.426</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill gini-bar-high" style="width: 61%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>High</td>
-                <td>US Census CPS / WB* (2022)</td>
+                <td class="source-cell">World Bank PIP (2024)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="mx_wb_2024"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td class="country-name">Russia (Post-Soviet)</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.454*</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill gini-bar-high" style="width: 65%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>High*</td>
+                <td class="source-cell">World Bank PIP (1993)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="ru_wb_1993"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td class="country-name">United States</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.488 <span class="gini-alt">(0.418*)</span></span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill gini-bar-high" style="width: 70%"></span
+                    ></span>
+                  </div>
+                </td>
+                <td>High</td>
+                <td class="source-cell">US Census CPS / WB* (2022)</td>
                 <td class="text-center">
                   <button
                     type="button"
@@ -695,10 +785,17 @@
                 </td>
               </tr>
               <tr>
-                <td>Brazil</td>
-                <td class="text-end num-cell">0.520</td>
+                <td class="country-name">Brazil</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.520</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill gini-bar-high" style="width: 74%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>High</td>
-                <td>World Bank / IBGE (2022)</td>
+                <td class="source-cell">World Bank / IBGE (2022)</td>
                 <td class="text-center">
                   <button
                     type="button"
@@ -710,10 +807,17 @@
                 </td>
               </tr>
               <tr>
-                <td>South Africa</td>
-                <td class="text-end num-cell">0.630</td>
+                <td class="country-name">South Africa</td>
+                <td>
+                  <div class="gini-bar-cell">
+                    <span class="num-cell">0.630</span>
+                    <span class="gini-bar-track" aria-hidden="true"
+                      ><span class="gini-bar-fill gini-bar-high" style="width: 90%"></span
+                    ></span>
+                  </div>
+                </td>
                 <td>Very high</td>
-                <td>World Bank PIP (2014)</td>
+                <td class="source-cell">World Bank PIP (2014)</td>
                 <td class="text-center">
                   <button
                     type="button"
@@ -728,17 +832,769 @@
           </table>
         </div>
         <p class="countries-footnote">
-          *Income definitions differ between statistical agencies. Most European and World Bank
-          estimates measure after-tax (disposable) income, whereas the US Census CPS figure (0.488)
-          measures pre-tax gross household income (the comparable World Bank after-tax figure is
-          around 0.418).
+          *Definitions vary by survey. Rows marked with * (India, Bulgaria 1989, Nigeria, Indonesia,
+          China 2022, and Russia 1993) measure household <strong>consumption</strong> rather than
+          income, which usually yields a lower Gini because households smooth spending over time.
+          The US Census CPS figure (0.488) measures pre-tax gross household income; the comparable
+          World Bank after-tax estimate for the United States is about 0.418. Soviet-wide pre-1991
+          decile tables are not included in the World Bank PIP archive, so the table includes
+          verified late-socialist and early-transition surveys from Hungary (1987), Bulgaria (1989),
+          China (1981), and Russia (1993) instead.
         </p>
+      </section>
+
+      <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
+        <h2 id="workspace-heading" class="section-heading">Interactive calculator</h2>
+
+        <aside id="reading-notes" class="reading-note" aria-labelledby="reading-notes-title">
+          <h3 id="reading-notes-title">Reading these estimates</h3>
+          <p>
+            Connecting the published income-group points with straight lines gives an exact lower
+            bound for any valid convex Lorenz curve. The top end of the displayed range is a close
+            approximation rather than a strict ceiling when exact income bracket cutoffs are not
+            supplied. Seeing the Gini land inside that range simply confirms that the fitted curve
+            matches your table. It is not a statistical confidence interval and cannot prove the
+            exact microdata Gini.
+          </p>
+          <p>
+            Because grouped tables hide what happens inside each bracket, top 1% shares and poverty
+            rates depend on which curve method you pick. If you enter group shares that contradict
+            one another, the smoothing loop does its best to keep slopes steady, though it cannot
+            turn impossible numbers into a valid curve. When the Pareto tail hits an extreme edge
+            case or uses a manual exponent, it falls back to a safe value that can leave a small
+            bend where the two pieces join.
+          </p>
+        </aside>
+
+        <div
+          id="alertContainer"
+          class="alert alert-dark mb-3"
+          style="display: none"
+          role="alert"
+          aria-live="polite"
+        >
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div id="alertContent" class="alert-content"></div>
+            <button id="btnAutoRepair" class="btn btn-sm btn-dark text-nowrap">
+              Auto-repair table
+            </button>
+          </div>
+        </div>
+
+        <div class="controls-panel">
+          <div class="controls-row">
+            <div>
+              <label for="selectPreset" class="form-label">Dataset</label>
+              <select id="selectPreset" class="form-select">
+                <optgroup label="Modern country &amp; regional surveys">
+                  <option value="bg_nsi_2022">Bulgaria (NSI 2022, deciles, EUR)</option>
+                  <option value="bg_nsi_quintiles">Bulgaria (NSI 2022, quintiles, EUR)</option>
+                  <option value="eurostat_2022">EU-27 (Eurostat 2022, EUR PPS)</option>
+                  <option value="sk_wb_2023">Slovakia (World Bank 2023, USD PPP)</option>
+                  <option value="si_wb_2023">Slovenia (World Bank 2023, USD PPP)</option>
+                  <option value="no_wb_2022">Norway (World Bank 2022, EUR PPS)</option>
+                  <option value="fr_wb_2023">France (World Bank 2023, USD PPP)</option>
+                  <option value="jp_wb_2020">Japan (World Bank 2020, USD PPP)</option>
+                  <option value="uk_wb_2021">United Kingdom (World Bank 2021, USD PPP)</option>
+                  <option value="de_wb_2022">Germany (World Bank 2022, EUR PPS)</option>
+                  <option value="ru_wb_2023">Russia (World Bank 2023, USD PPP)</option>
+                  <option value="in_wb_2023">India (World Bank 2023, consumption)</option>
+                  <option value="ng_wb_2022">Nigeria (World Bank 2022, consumption)</option>
+                  <option value="id_wb_2025">Indonesia (World Bank 2025, consumption)</option>
+                  <option value="cn_wb_2022">China (World Bank 2022, consumption)</option>
+                  <option value="mx_wb_2024">Mexico (World Bank 2024, USD PPP)</option>
+                  <option value="us_census_2022">United States (Census CPS 2022, USD)</option>
+                  <option value="br_wb_2022">Brazil (World Bank 2022, USD PPP)</option>
+                  <option value="za_wb_2014">South Africa (World Bank 2014, USD PPP)</option>
+                </optgroup>
+                <optgroup label="Historical &amp; transition surveys">
+                  <option value="hu_pr_1987">Hungary, People's Republic (1987)</option>
+                  <option value="bg_pr_1989">Bulgaria, People's Republic (1989)</option>
+                  <option value="cn_wb_1981">China, early reform (1981)</option>
+                  <option value="ru_wb_1993">Russia, post-Soviet transition (1993)</option>
+                </optgroup>
+                <optgroup label="Synthetic benchmarks">
+                  <option value="syn_lognormal">Synthetic Log-Normal (sigma = 0.70)</option>
+                  <option value="syn_singh_maddala">Synthetic Singh-Maddala</option>
+                  <option value="syn_dagum">Synthetic Dagum</option>
+                </optgroup>
+              </select>
+              <div id="datasetConcept" class="form-text"></div>
+            </div>
+
+            <div>
+              <label for="selectComparePreset" class="form-label">Compare with another curve</label>
+              <select id="selectComparePreset" class="form-select">
+                <option value="">None (single curve)</option>
+                <optgroup label="Modern surveys">
+                  <option value="bg_nsi_2022">Bulgaria (NSI 2022, deciles)</option>
+                  <option value="eurostat_2022">EU-27 (Eurostat 2022)</option>
+                  <option value="sk_wb_2023">Slovakia (World Bank 2023)</option>
+                  <option value="si_wb_2023">Slovenia (World Bank 2023)</option>
+                  <option value="no_wb_2022">Norway (World Bank 2022)</option>
+                  <option value="fr_wb_2023">France (World Bank 2023)</option>
+                  <option value="jp_wb_2020">Japan (World Bank 2020)</option>
+                  <option value="uk_wb_2021">United Kingdom (World Bank 2021)</option>
+                  <option value="de_wb_2022">Germany (World Bank 2022)</option>
+                  <option value="ru_wb_2023">Russia (World Bank 2023)</option>
+                  <option value="in_wb_2023">India (World Bank 2023)</option>
+                  <option value="ng_wb_2022">Nigeria (World Bank 2022)</option>
+                  <option value="id_wb_2025">Indonesia (World Bank 2025)</option>
+                  <option value="cn_wb_2022">China (World Bank 2022)</option>
+                  <option value="mx_wb_2024">Mexico (World Bank 2024)</option>
+                  <option value="us_census_2022">United States (Census CPS 2022)</option>
+                  <option value="br_wb_2022">Brazil (World Bank 2022)</option>
+                  <option value="za_wb_2014">South Africa (World Bank 2014)</option>
+                </optgroup>
+                <optgroup label="Historical &amp; transition surveys">
+                  <option value="hu_pr_1987">Hungary, People's Republic (1987)</option>
+                  <option value="bg_pr_1989">Bulgaria, People's Republic (1989)</option>
+                  <option value="cn_wb_1981">China, early reform (1981)</option>
+                  <option value="ru_wb_1993">Russia, post-Soviet transition (1993)</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div>
+              <label for="selectModelType" class="form-label">Method</label>
+              <select id="selectModelType" class="form-select">
+                <option value="hybrid">Hybrid: smooth curve + Pareto top tail</option>
+                <option value="gpc">Generalized Pareto tail (varying α)</option>
+                <option value="pchip">Steady monotone curve (PCHIP)</option>
+                <option value="cubicspline">Classic smooth spline (Natural cubic)</option>
+              </select>
+              <div id="modelDescription" class="form-text mt-1"></div>
+            </div>
+
+            <div class="splice-control-box">
+              <div class="splice-header mb-1">
+                <label for="rangeSplice" class="form-label mb-0"
+                  >Where the top tail starts (p*)</label
+                >
+                <div class="splice-value-input">
+                  <span class="text-muted splice-value-prefix">p* =</span>
+                  <input
+                    type="number"
+                    id="numSplice"
+                    class="form-control form-control-sm text-center splice-number"
+                    min="0.60"
+                    max="0.95"
+                    step="0.01"
+                    value="0.90"
+                  />
+                </div>
+              </div>
+              <input
+                type="range"
+                id="rangeSplice"
+                class="form-range"
+                min="0.60"
+                max="0.95"
+                step="0.01"
+                value="0.90"
+                aria-valuetext="0.90"
+              />
+              <div class="splice-ticks" aria-hidden="true">
+                <div class="splice-tick splice-tick-start">
+                  <span class="splice-tick-num">0.60</span>
+                  <span class="splice-tick-label">Coarse</span>
+                </div>
+                <div class="splice-tick">
+                  <span class="splice-tick-num">0.80</span>
+                  <span class="splice-tick-label">Quintiles</span>
+                </div>
+                <div class="splice-tick">
+                  <span class="splice-tick-num">0.90</span>
+                  <span class="splice-tick-label">Deciles</span>
+                </div>
+                <div class="splice-tick splice-tick-end">
+                  <span class="splice-tick-num">0.95</span>
+                  <span class="splice-tick-label">Ventiles</span>
+                </div>
+              </div>
+              <div class="splice-actions">
+                <button
+                  id="btnAutoSelectKnot"
+                  type="button"
+                  class="btn btn-sm btn-outline-dark splice-auto-btn"
+                  title="Suggest a join point p* balancing fit and smoothness"
+                >
+                  Suggest p*
+                </button>
+                <span
+                  id="badgeOptimalKnot"
+                  class="badge badge-dark splice-result-badge"
+                  style="display: none"
+                ></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div>
+              <label for="inputMeanIncome" class="form-label">Average income (μ)</label>
+              <div class="input-group input-group-sm">
+                <span id="labelCurrency" class="input-group-text">EUR</span>
+                <input
+                  type="number"
+                  id="inputMeanIncome"
+                  class="form-control"
+                  value="5032"
+                  min="1"
+                  step="10"
+                />
+              </div>
+              <div class="form-text">Turns percentage shares into money amounts.</div>
+            </div>
+
+            <div>
+              <label for="inputPoverty" class="form-label">Poverty line (z)</label>
+              <div class="input-group input-group-sm">
+                <span id="labelPovertyCurrency" class="input-group-text">EUR</span>
+                <input
+                  type="number"
+                  id="inputPoverty"
+                  class="form-control"
+                  value="3092"
+                  min="1"
+                  step="10"
+                />
+              </div>
+              <div class="form-text">Estimates the share of people earning below this line.</div>
+            </div>
+          </div>
+
+          <details class="data-editor-details">
+            <summary>Edit cumulative group shares, paste data, or upload a file</summary>
+            <div class="data-editor-body">
+              <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+                <div style="flex: 1 1 260px">
+                  <label for="fileInput" class="form-label">Upload file (.csv, .tsv, .json)</label>
+                  <input
+                    type="file"
+                    id="fileInput"
+                    class="form-control form-control-sm"
+                    accept=".csv,.tsv,.json,.txt"
+                  />
+                </div>
+                <div class="d-flex gap-2">
+                  <button
+                    id="btnTogglePaste"
+                    aria-controls="boxPasteArea"
+                    aria-expanded="false"
+                    class="btn btn-sm btn-outline-secondary"
+                  >
+                    Paste data
+                  </button>
+                  <button id="btnAddRow" class="btn btn-sm btn-outline-dark">+ Add row</button>
+                  <button id="btnExportCsv" type="button" class="btn btn-sm btn-outline-secondary">
+                    Export CSV
+                  </button>
+                </div>
+              </div>
+
+              <div id="boxPasteArea" class="mb-3 paste-box" style="display: none">
+                <label for="txtRawInput" class="form-label mb-1">
+                  Paste comma, tab, or semicolon separated pairs (p, L):
+                </label>
+                <textarea
+                  id="txtRawInput"
+                  class="form-control font-monospace mb-2"
+                  rows="4"
+                  placeholder="0.0, 0.0&#10;0.2, 0.059&#10;0.4, 0.174&#10;0.6, 0.342&#10;0.8, 0.580&#10;1.0, 1.0"
+                ></textarea>
+                <div class="d-flex justify-content-end">
+                  <button id="btnApplyPaste" class="btn btn-sm btn-dark">Apply pasted data</button>
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="form-label mb-0">Cumulative shares</span>
+                <span class="text-muted form-hint">(0, 0) and (1, 1) are fixed</span>
+              </div>
+              <div class="table-responsive knot-table-wrap">
+                <table class="table table-sm table-hover align-middle mb-0 knot-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 38px" class="text-center">#</th>
+                      <th>Population (p)</th>
+                      <th>Income (L)</th>
+                      <th style="width: 48px"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="quantilesTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="workspace-block">
+          <div class="workspace-block-header">
+            <h3>Key estimates</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="table metrics-table">
+              <thead>
+                <tr>
+                  <th>Measure</th>
+                  <th class="text-end">Estimate</th>
+                  <th>What it tells you</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="metric-row-primary">
+                  <th scope="row">Gini index</th>
+                  <td id="outGini" class="text-end metric-value-primary">-</td>
+                  <td class="metric-note-cell">
+                    Overall income gap from 0 (equal) to 1 (unequal).
+                  </td>
+                </tr>
+                <tr class="metric-row-primary">
+                  <th scope="row">Poverty rate</th>
+                  <td id="outHeadcount" class="text-end metric-value-primary">-</td>
+                  <td class="metric-note-cell">
+                    Estimated share of people below the poverty line.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Approximate range [G_L, Ĝ_U]</th>
+                  <td id="outGastwirth" class="text-end metric-value">-</td>
+                  <td class="metric-note-cell">
+                    Lower bound from straight chords to approximate upper bound.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Palma ratio (top 10% / bottom 40%)</th>
+                  <td id="outPalma" class="text-end metric-value">-</td>
+                  <td class="metric-note-cell">
+                    How many times more the richest 10% earn than the poorest 40%.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Sen welfare index · μ(1 - G)</th>
+                  <td id="outSen" class="text-end metric-value">-</td>
+                  <td class="metric-note-cell">Average income adjusted downward for inequality.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Pareto tail exponent (α)</th>
+                  <td id="outAlpha" class="text-end metric-value">-</td>
+                  <td class="metric-note-cell">
+                    Lower α means a heavier, more concentrated top-earner tail.
+                  </td>
+                </tr>
+                <tr>
+                  <th id="labelBenchmarkGini" scope="row">Reference Gini</th>
+                  <td id="outBenchmarkGini" class="text-end metric-value">-</td>
+                  <td class="metric-note-cell">Published agency or exact analytical baseline.</td>
+                </tr>
+                <tr>
+                  <th id="labelErrorGini" scope="row">Difference from reference</th>
+                  <td id="outErrorGini" class="text-end metric-value">-</td>
+                  <td class="metric-note-cell">Gap between this curve and the reference score.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Top 1% share / sensitivity ε_z</th>
+                  <td id="outTop1AndElasticity" class="text-end metric-value">-</td>
+                  <td class="metric-note-cell">Top 1% share and poverty shift per 1% rise in z.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Top 10% / Top 0.1% share</th>
+                  <td id="outTop10And01" class="text-end metric-value">-</td>
+                  <td class="metric-note-cell">
+                    Share of total income held by the highest brackets.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Poverty gap (FGT<sub>1</sub> / FGT<sub>2</sub>)</th>
+                  <td id="outPovertyGap" class="text-end metric-value">-</td>
+                  <td class="metric-note-cell">
+                    Depth (FGT<sub>1</sub>) and severity (FGT<sub>2</sub>) below the poverty line.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Theil T / Atkinson (ε = 0.5)</th>
+                  <td id="outTheilAtkinson" class="text-end metric-value">-</td>
+                  <td class="metric-note-cell">
+                    Alternative entropy and welfare-loss inequality indices.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="workspace-block chart-frame">
+          <div class="workspace-block-header">
+            <h3>Lorenz curve</h3>
+            <button id="btnExportPng" type="button" class="btn btn-sm btn-outline-secondary">
+              Save PNG
+            </button>
+          </div>
+          <div id="chartHoverReadout" class="chart-hover-readout">
+            Hover over either chart to inspect values at any point.
+          </div>
+          <div class="canvas-wrapper lorenz-canvas-wrap">
+            <canvas
+              id="canvasLorenz"
+              role="img"
+              aria-label="Reconstructed Lorenz curve, observed grouped-data chords, equality line, splice point and poverty headcount"
+            ></canvas>
+          </div>
+          <div class="legend-bar">
+            <div class="legend-item">
+              <span class="legend-icon line-lorenz"></span> Reconstructed curve
+            </div>
+            <div class="legend-item">
+              <span class="legend-icon line-chords"></span> Observed group chords
+            </div>
+            <div class="legend-item">
+              <span class="legend-icon line-equality"></span> Line of equality
+            </div>
+            <div class="legend-item">
+              <span class="legend-icon mark-splice"></span> Tail join point (p*)
+            </div>
+            <div class="legend-item">
+              <span class="legend-icon mark-poverty"></span> Poverty rate (H)
+            </div>
+            <div class="legend-item">
+              <span class="legend-icon mark-knot"></span> Published group points
+            </div>
+            <div id="compareLegendItem" class="legend-item" style="display: none">
+              <span class="legend-icon line-compare"></span>
+              <span>Comparison curve</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="workspace-block chart-frame">
+          <div class="workspace-block-header">
+            <h3>Income along the curve (relative to average)</h3>
+          </div>
+          <div class="canvas-wrapper deriv-canvas-wrap">
+            <canvas
+              id="canvasDerivative"
+              role="img"
+              aria-label="Normalized marginal income gradient L'(p) and solved poverty headcount root"
+            ></canvas>
+          </div>
+          <div class="legend-bar">
+            <div class="legend-item">
+              <span class="legend-icon line-deriv"></span> Income relative to average
+            </div>
+            <div class="legend-item">
+              <span class="legend-icon line-thresh"></span> Poverty line relative to average
+            </div>
+            <div class="legend-item">
+              <span class="legend-icon mark-root"></span> Poverty rate cutoff (H)
+            </div>
+          </div>
+          <p class="chart-note">
+            Vertical scale stops at 3.5x average income so the very top tail stays readable.
+          </p>
+        </div>
+
+        <section
+          id="interpretation"
+          class="workspace-block interpretation-box"
+          aria-labelledby="interpretation-title"
+        >
+          <div class="workspace-block-header">
+            <h3 id="interpretation-title">Interpreting these results</h3>
+          </div>
+          <div id="outInterpretation">
+            <p class="interpretation-empty">
+              Select a dataset or enter income shares to read a plain-English summary of the
+              estimates.
+            </p>
+          </div>
+        </section>
+
+        <details class="advanced-details workspace-block">
+          <summary>Advanced: model comparison (AICc &amp; leave-one-out CV)</summary>
+          <div class="advanced-body">
+            <div class="table-responsive">
+              <table class="table table-sm table-hover mb-0 align-middle model-selection-table">
+                <thead>
+                  <tr>
+                    <th>Candidate Model</th>
+                    <th class="text-center" style="width: 45px" title="Free parameters">k</th>
+                    <th class="text-end" title="Root Mean Squared Error on observed points">
+                      RMSE
+                    </th>
+                    <th class="text-end" title="Maximized Gaussian Log-Likelihood">
+                      Log-Likelihood
+                    </th>
+                    <th class="text-end" title="Corrected AIC (lower is better)">AICc (↓)</th>
+                    <th class="text-end" title="Difference from best AICc">ΔAICc</th>
+                    <th class="text-end" title="Relative in-sample Akaike weight">Weight</th>
+                    <th class="text-end" title="Evidence ratio">Evidence</th>
+                  </tr>
+                </thead>
+                <tbody id="modelSelectionTableBody"></tbody>
+              </table>
+            </div>
+            <div class="advanced-footer">
+              <span>
+                All methods pass directly through the published points, so in-sample AICc is
+                exploratory rather than proof of accuracy between groups.
+              </span>
+              <span id="badgeBestModel" class="badge badge-secondary"
+                >Lowest in-sample AICc: -</span
+              >
+            </div>
+            <div class="table-responsive mt-3">
+              <table class="table table-sm table-hover mb-0 align-middle model-selection-table">
+                <thead>
+                  <tr>
+                    <th>Leave-one-out CV (out-of-sample)</th>
+                    <th class="text-center">Held out</th>
+                    <th class="text-end">CV RMSE</th>
+                    <th class="text-end">CV MAE</th>
+                    <th class="text-end">Max error</th>
+                  </tr>
+                </thead>
+                <tbody id="loocvTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section id="other-measures" class="guide-section" aria-labelledby="other-measures-title">
+        <h2 id="other-measures-title" class="section-heading">
+          Beyond the Gini: other ways to measure inequality
+        </h2>
+
+        <article class="topic-block">
+          <h3>Why a low Gini does not guarantee people live well</h3>
+          <p>
+            It is easy to treat a low Gini score like a grade for how good life is in a country, yet
+            the Gini only measures how evenly income is spread. It says nothing about whether there
+            is enough income to go around. If everyone in a village earns $400 a year, the Gini is a
+            spotless <strong>0.00</strong> while everyone lives in severe poverty.
+          </p>
+          <p>
+            You can see this directly in the datasets above. In 1981, early-reform China had a Gini
+            of <strong>0.282</strong>, nearly identical to Norway's <strong>0.269</strong> in 2022.
+            Yet average annual income was roughly <strong>$480</strong> (PPP) in China in 1981
+            versus over <strong>$31,000</strong> in Norway. Likewise, socialist-era surveys such as
+            Hungary (1987) and Bulgaria (1989) recorded very low cash inequality alongside
+            rationing, limited consumer goods, and fewer freedoms. Meanwhile, India's 2023
+            consumption-based Gini (0.230) looks lower than France's (0.318) largely because it
+            measures spending rather than pre-spending income, not because typical Indian households
+            live better than French ones.
+          </p>
+          <p>
+            Economist Amartya Sen proposed multiplying average income by <code>(1 - G)</code> to
+            capture both level and spread in one figure, shown as the
+            <strong>Sen welfare index</strong>
+            in the table above. Even then, money measures still miss major parts of daily life:
+            public healthcare, clean air, housing costs, safety, education quality, and unpaid care
+            work.
+          </p>
+          <figure class="diagram-figure">
+            <div id="diagram-gini-vs-welfare"></div>
+            <figcaption>
+              Official Gini coefficient plotted against average annual income (USD PPP) using real
+              World Bank PIP datasets from this page. Countries with almost identical Gini scores
+              can sit worlds apart in material living standards.
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="topic-block">
+          <h3>Other ways to measure inequality (pros and cons)</h3>
+          <p>
+            Because no single number captures every side of inequality, economists pair the Gini
+            with simpler ratios and specialized indices. One of the clearest alternatives is the
+            <strong>Palma ratio</strong>, proposed by economist José Gabriel Palma. Looking across
+            dozens of countries, he noticed that the middle 50% of earners almost always capture
+            about half of national income, whether a country is equal or unequal. The real political
+            and economic tug-of-war happens between the richest 10% and the poorest 40%. Dividing
+            one share by the other gives a number anyone can picture right away: a Palma of 1.5
+            means the top 10% receive 1.5 times as much total income as the bottom 40% combined.
+          </p>
+
+          <div class="table-responsive mt-3">
+            <table class="table measures-table">
+              <thead>
+                <tr>
+                  <th>Measure</th>
+                  <th>What it tracks</th>
+                  <th>Strengths</th>
+                  <th>Limitations</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Gini coefficient</th>
+                  <td>Overall gap across the entire population (0 to 1).</td>
+                  <td>
+                    Widely published across countries and decades; respects transfers from richer to
+                    poorer.
+                  </td>
+                  <td>
+                    Most sensitive to the middle of the distribution; two very different curves can
+                    share the same Gini; ignores income levels.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Palma ratio</th>
+                  <td>Richest 10% share divided by poorest 40% share.</td>
+                  <td>
+                    Easy to explain in one sentence; zooms straight onto the gap between top and
+                    bottom earners.
+                  </td>
+                  <td>
+                    Ignores changes inside the middle 50% and cannot separate the top 1% from the
+                    rest of the top 10%.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Top 1% / 10% shares</th>
+                  <td>Share of total income going to the highest earners.</td>
+                  <td>
+                    Directly highlights extreme concentration; works well with tax records and
+                    Pareto tail models.
+                  </td>
+                  <td>
+                    Says nothing about poverty or the bottom half; sensitive to survey
+                    underreporting at the very top.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Theil index</th>
+                  <td>Distance from an equal share using entropy math.</td>
+                  <td>
+                    Cleanly splits into inequality inside regions versus gaps between regions (e.g.
+                    urban vs rural).
+                  </td>
+                  <td>
+                    Harder to picture intuitively than a ratio; undefined when individuals have zero
+                    or negative income.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Atkinson index</th>
+                  <td>Share of income society would trade for full equality.</td>
+                  <td>
+                    Lets you pick how strongly to weight the poorest households via an aversion
+                    parameter ε.
+                  </td>
+                  <td>
+                    Results depend heavily on the chosen ε; less familiar to general audiences and
+                    news reports.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Poverty rate &amp; FGT gap</th>
+                  <td>People below a poverty line z, and how far below they sit.</td>
+                  <td>
+                    Directly answers how many families struggle to cover basic needs; tracks real
+                    living standards.
+                  </td>
+                  <td>
+                    Depends on where you draw line z; ignores inequality entirely among people above
+                    that threshold.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section id="references" class="references-section" aria-labelledby="references-title">
+        <h2 id="references-title" class="section-heading">References &amp; further reading</h2>
+        <ul class="references-list">
+          <li>
+            Lorenz, M. O. (1905). Methods of measuring the concentration of wealth.
+            <a href="https://en.wikipedia.org/wiki/Lorenz_curve" target="_blank" rel="noopener"
+              >Overview on Wikipedia</a
+            >.
+          </li>
+          <li>
+            Gini, C. (1912). Variability and mutability (Variabilita e mutabilita).
+            <a href="https://en.wikipedia.org/wiki/Gini_coefficient" target="_blank" rel="noopener"
+              >Overview on Wikipedia</a
+            >.
+          </li>
+          <li>
+            Gastwirth, J. L. (1972). The estimation of the Lorenz curve and Gini index.
+            <em>Review of Economics and Statistics</em>, 54(3), 306-316.
+            <a href="https://doi.org/10.2307/1924153" target="_blank" rel="noopener">DOI</a>.
+          </li>
+          <li>
+            Fritsch, F. N., and Carlson, R. E. (1980). Monotone piecewise cubic interpolation.
+            <em>SIAM Journal on Numerical Analysis</em>, 17(2), 238-246.
+            <a href="https://doi.org/10.1137/0717021" target="_blank" rel="noopener">DOI</a>.
+          </li>
+          <li>
+            Foster, J., Greer, J., and Thorbecke, E. (1984). A class of decomposable poverty
+            measures.
+            <a
+              href="https://en.wikipedia.org/wiki/Foster%E2%80%93Greer%E2%80%93Thorbecke_indices"
+              target="_blank"
+              rel="noopener"
+              >FGT indices on Wikipedia</a
+            >.
+          </li>
+          <li>
+            Atkinson, A. B., and Micklewright, J. (1992).
+            <em>Economic Transformation in Eastern Europe and the Distribution of Income</em>.
+            Cambridge University Press.
+          </li>
+          <li>
+            Palma, J. G. (2011). Homogeneous middles vs. heterogeneous tails, and the end of the
+            inverted-U.
+            <a
+              href="https://en.wikipedia.org/wiki/Income_inequality_metrics#Palma_ratio"
+              target="_blank"
+              rel="noopener"
+              >Palma ratio on Wikipedia</a
+            >.
+          </li>
+          <li>
+            Blanchet, T., Fournier, J., and Piketty, T. (2022). Generalized Pareto curves: Theory
+            and applications.
+            <a
+              href="https://wid.world/document/generalized-pareto-curves-theory-and-applications-2017/"
+              target="_blank"
+              rel="noopener"
+              >World Inequality Lab</a
+            >.
+          </li>
+          <li>
+            Primary data portals:
+            <a
+              href="https://ec.europa.eu/eurostat/web/income-and-living-conditions"
+              target="_blank"
+              rel="noopener"
+              >Eurostat EU-SILC</a
+            >,
+            <a href="https://pip.worldbank.org/" target="_blank" rel="noopener"
+              >World Bank Poverty and Inequality Platform</a
+            >,
+            <a
+              href="https://www.census.gov/topics/income-poverty/income.html"
+              target="_blank"
+              rel="noopener"
+              >US Census Bureau</a
+            >, and
+            <a href="https://wid.world/" target="_blank" rel="noopener"
+              >World Inequality Database (WID)</a
+            >.
+          </li>
+        </ul>
       </section>
     </main>
 
     <footer class="site-footer">
       <div class="container-fluid site-footer-inner">
-        <span>Inequality research workspace · Atanas Bobev · American University in Bulgaria</span>
+        <span>Inequality Research · Atanas Bobev · American University in Bulgaria</span>
         <span class="footer-links">
           <a
             href="https://github.com/AtanasBobev/lorenz-inequality-estimation/blob/main/docs/Senior_Project_Cumulative_Draft.docx"
@@ -749,6 +1605,6 @@
       </div>
     </footer>
 
-    <script src="./app/bundle.js"></script>
+    <script src="./app/bundle.js?v=4be8afaf"></script>
   </body>
 </html>

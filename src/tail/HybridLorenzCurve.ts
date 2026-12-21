@@ -10,7 +10,6 @@ export interface HybridOptions {
 
 // Splice a non-parametric spline body on [0, p*] onto an analytical Pareto power-law tail on (p*, 1]
 // Calibrate tail exponent alpha in closed form so both level L(p*) and marginal income L'(p*) match at p*
-// TODO: Support Generalized Pareto Curves (GPC) where tail exponent alpha(p) varies across the top decile
 export class HybridLorenzCurve extends LorenzModel {
   private readonly bodyModel: LorenzModel;
   private readonly splicePoint: number;

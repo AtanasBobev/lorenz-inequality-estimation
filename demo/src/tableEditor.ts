@@ -32,8 +32,8 @@ export function renderTable(
       tr.className = "table-row-invalid";
     }
 
-    const pClass = `form-control form-control-sm font-monospace ${hasPError ? "is-invalid" : ""}`;
-    const lClass = `form-control form-control-sm font-monospace ${hasLError ? "is-invalid" : ""}`;
+    const pClass = `form-control form-control-sm ${hasPError ? "is-invalid" : ""}`;
+    const lClass = `form-control form-control-sm ${hasLError ? "is-invalid" : ""}`;
 
     const lockBadge = isFirst
       ? `<span class="badge badge-secondary" title="Anchor (0, 0)">0.000</span>`

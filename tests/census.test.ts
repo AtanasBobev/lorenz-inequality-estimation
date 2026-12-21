@@ -68,9 +68,11 @@ describe("Empirical Census Dataset Reconstruction", () => {
   });
 
   it("reconstructs added international datasets within Gastwirth bounds and official Gini tolerance", () => {
-    expect(INTERNATIONAL_BENCHMARK_CATALOG).toHaveLength(4);
+    expect(INTERNATIONAL_BENCHMARK_CATALOG).toHaveLength(19);
     for (const entry of INTERNATIONAL_BENCHMARK_CATALOG) {
       const pchip = new PchipLorenzCurve(entry.dataset);
+      expect(pchip.isMonotonic(200)).toBe(true);
+      expect(pchip.isConvex(200)).toBe(true);
       const engine = new InequalityEngine(pchip, new SimpsonsIntegrator(), new BisectionSolver());
 
       const gini = engine.computeGini(200).giniIndex;

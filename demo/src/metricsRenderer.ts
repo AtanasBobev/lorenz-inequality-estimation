@@ -164,12 +164,12 @@ export function renderMacroMetrics(
   if (el.outPovertyGap) {
     el.outPovertyGap.textContent = metrics.fgtPoverty
       ? `${(metrics.fgtPoverty.povertyGap * 100).toFixed(1)}% (FGT₂: ${(metrics.fgtPoverty.povertySeverity * 100).toFixed(1)}%)`
-      : "—";
+      : "-";
   }
   if (el.outTheilAtkinson) {
     el.outTheilAtkinson.textContent = metrics.extendedIndices
       ? `${metrics.extendedIndices.theilT.toFixed(3)} / ${metrics.extendedIndices.atkinsonHalf.toFixed(3)}`
-      : "—";
+      : "-";
   }
   if (el.outAlpha) {
     if (state.modelType === "hybrid" && state.currentModel instanceof HybridLorenzCurve) {
@@ -221,8 +221,8 @@ export function renderMacroMetrics(
       el.outTop1AndElasticity.textContent = `${t1}% (ε_z: +${ez})`;
       el.outTop10And01.textContent = `${t10}% / ${t01}%`;
     } else {
-      el.outTop1AndElasticity.textContent = "—";
-      el.outTop10And01.textContent = "—";
+      el.outTop1AndElasticity.textContent = "-";
+      el.outTop10And01.textContent = "-";
     }
   }
 
@@ -251,7 +251,7 @@ export function renderModelSelectionTable(
         ? rec.evidenceRatio <= 1.01
           ? "1.0×"
           : `${rec.evidenceRatio.toFixed(1)}×`
-        : "—";
+        : "-";
 
       const nameCell = document.createElement("td");
       nameCell.className = "model-name";

@@ -68,7 +68,6 @@ export class InequalityEngine {
   }
 
   // Solve mu * L'(H) = povertyLine using safeguarded Newton-Raphson with bisection fallback
-  // TODO: Support Foster-Greer-Thorbecke (FGT) poverty gap (alpha=1) and severity (alpha=2) integrals
   public getPovertyHeadcount(
     povertyLine: number,
     meanIncome?: number,

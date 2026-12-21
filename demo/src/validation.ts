@@ -59,7 +59,7 @@ export function validateQuantilePoints(points: readonly QuantilePoint[]): Valida
     const pt = points[i];
 
     // Range checks
-    if (isNaN(pt.populationShare) || pt.populationShare < 0 || pt.populationShare > 1) {
+    if (!Number.isFinite(pt.populationShare) || pt.populationShare < 0 || pt.populationShare > 1) {
       errors.push({
         rowIndex: i,
         field: "p",
@@ -67,7 +67,7 @@ export function validateQuantilePoints(points: readonly QuantilePoint[]): Valida
       });
     }
 
-    if (isNaN(pt.incomeShare) || pt.incomeShare < 0 || pt.incomeShare > 1) {
+    if (!Number.isFinite(pt.incomeShare) || pt.incomeShare < 0 || pt.incomeShare > 1) {
       errors.push({
         rowIndex: i,
         field: "L",
@@ -176,9 +176,12 @@ export function autoRepairQuantiles(
     .map((pt) => ({
       populationShare: Math.min(
         0.99,
-        Math.max(0.01, isNaN(pt.populationShare) ? 0.5 : pt.populationShare)
+        Math.max(0.01, !Number.isFinite(pt.populationShare) ? 0.5 : pt.populationShare)
       ),
-      incomeShare: Math.min(1.0, Math.max(0.0, isNaN(pt.incomeShare) ? 0.25 : pt.incomeShare))
+      incomeShare: Math.min(
+        1.0,
+        Math.max(0.0, !Number.isFinite(pt.incomeShare) ? 0.25 : pt.incomeShare)
+      )
     }));
 
   // Sort by population share
@@ -197,6 +200,11 @@ export function autoRepairQuantiles(
     cleaned.push({ populationShare: p, incomeShare: L });
     prevP = p;
     prevL = L;
+  }
+
+  // Ensure at least one interior knot survives deduplication
+  if (cleaned.length < 2) {
+    cleaned.push({ populationShare: 0.5, incomeShare: 0.25 });
   }
 
   cleaned.push({ populationShare: 1.0, incomeShare: 1.0 });

@@ -50,7 +50,7 @@ export class DatasetParser {
       const popValue = this.parseNumericToken(tokens[0]);
       const incomeValue = this.parseNumericToken(tokens[1]);
 
-      if (isNaN(popValue) || isNaN(incomeValue)) {
+      if (!Number.isFinite(popValue) || !Number.isFinite(incomeValue)) {
         throw new Error(`Invalid numerical value on line ${i + 1}: "${line}"`);
       }
 
@@ -99,11 +99,15 @@ export class DatasetParser {
       const L: number[] = [];
 
       for (let i = 0; i < parsed.length; i++) {
-        const item = parsed[i] as Record<string, unknown>;
+        const rawItem = parsed[i];
+        if (typeof rawItem !== "object" || rawItem === null) {
+          throw new Error(`Invalid quantile object in JSON array at index ${i}`);
+        }
+        const item = rawItem as Record<string, unknown>;
         const pVal = Number(item.p ?? item.population);
         const lVal = Number(item.L ?? item.income);
 
-        if (isNaN(pVal) || isNaN(lVal)) {
+        if (!Number.isFinite(pVal) || !Number.isFinite(lVal)) {
           throw new Error(`Invalid numerical properties in JSON item at index ${i}`);
         }
         p.push(pVal);
@@ -120,6 +124,14 @@ export class DatasetParser {
 
       if (Array.isArray(pArr) && Array.isArray(lArr) && pArr.length >= 2) {
         const name = typeof obj.name === "string" ? obj.name : options.name;
+        if (
+          obj.meanIncome !== undefined &&
+          (typeof obj.meanIncome !== "number" ||
+            !Number.isFinite(obj.meanIncome) ||
+            obj.meanIncome <= 0)
+        ) {
+          throw new Error("JSON meanIncome must be a strictly positive finite number.");
+        }
         const meanIncome = typeof obj.meanIncome === "number" ? obj.meanIncome : options.meanIncome;
         return this.parseDelimited(pArr.map((pv, idx) => `${pv},${lArr[idx]}`).join("\n"), {
           ...options,
@@ -168,8 +180,12 @@ export class DatasetParser {
       L.push(1.0);
     }
 
-    // Verify ordering and economic invariants
-    for (let i = 1; i < p.length; i++) {
+    // Verify finite numeric values, ordering, and economic invariants
+    for (let i = 0; i < p.length; i++) {
+      if (!Number.isFinite(p[i]) || !Number.isFinite(L[i])) {
+        throw new Error(`Quantile values must be finite numbers at knot ${i}.`);
+      }
+      if (i === 0) continue;
       if (p[i] <= p[i - 1]) {
         throw new Error(
           `Population shares must strictly increase: knot ${i} (${p[i]}) <= knot ${i - 1} (${p[i - 1]}).`

@@ -14,9 +14,9 @@
 .form-select {
   display: block;
   width: 100%;
-  padding: 0.35rem 0.6rem;
-  font-size: 0.92rem;
-  line-height: 1.45;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.94rem;
+  line-height: 1.4;
   color: var(--ink);
   background-color: var(--surface);
   border: 1px solid var(--rule);
@@ -25,19 +25,37 @@
 
 .form-control:focus,
 .form-select:focus {
-  border-color: var(--accent);
-  outline: 1px solid var(--accent);
+  border-color: var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 0;
+}
+
+.form-select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23000000' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 10px 6px;
+}
+
+.form-select::picker-icon {
+  display: none;
 }
 
 .form-control-sm,
 .form-select-sm {
-  padding: 0.25rem 0.45rem;
-  font-size: 0.88rem;
+  padding: 0.28rem 0.45rem;
+  font-size: 0.9rem;
 }
 
 .form-control.is-invalid {
-  border: 2px solid #8c2d19;
-  background-color: #fff6f4;
+  border: 2px solid #000000;
+  background-color: #f7f7f7;
 }
 
 .input-group {
@@ -57,7 +75,7 @@
 .input-group-text {
   display: flex;
   align-items: center;
-  padding: 0.25rem 0.6rem;
+  padding: 0.28rem 0.65rem;
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--muted);
@@ -68,10 +86,9 @@
 }
 
 .splice-control-box {
-  container: splice-box / inline-size;
-  background-color: var(--subtle);
-  border: 1px solid var(--rule);
-  padding: 0.75rem 0.9rem;
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 
 .splice-header {
@@ -89,7 +106,7 @@
 }
 
 .splice-value-prefix {
-  font-size: 0.85rem;
+  font-size: 0.86rem;
 }
 
 .splice-number {
@@ -138,7 +155,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin-block-start: 0.65rem;
+  margin-block-start: 0.7rem;
 }
 
 .splice-auto-btn {
@@ -150,16 +167,16 @@
   white-space: normal;
   text-align: left;
   padding: 0.35rem 0.55rem;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   line-height: 1.35;
 }
 
 .form-range {
-  --slider-track-size: 0.3rem;
+  --slider-track-size: 0.32rem;
   --slider-thumb-size: 1rem;
   --slider-track-color: var(--rule);
-  --slider-fill-color: var(--accent);
-  --slider-thumb-color: var(--accent);
+  --slider-fill-color: var(--ink);
+  --slider-thumb-color: var(--ink);
   --attr-min: 0.6;
   --attr-max: 0.95;
   --control-value: 0.9;
@@ -170,7 +187,7 @@
   display: block;
   inline-size: 100%;
   block-size: 1.5rem;
-  margin-top: 0.15rem;
+  margin-top: 0.2rem;
   border: 0;
   background: transparent;
   -webkit-appearance: none;
@@ -222,7 +239,7 @@
 
 .form-text {
   margin-top: 0.3rem;
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   color: var(--muted);
   line-height: 1.45;
 }
@@ -230,41 +247,41 @@
 .btn {
   display: inline-block;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--ink);
   text-align: center;
   cursor: pointer;
   background-color: transparent;
   border: 1px solid transparent;
-  padding: 0.3rem 0.65rem;
-  font-size: 0.88rem;
+  padding: 0.32rem 0.7rem;
+  font-size: 0.89rem;
   border-radius: 2px;
 }
 
 .btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
 .btn-dark {
-  color: var(--surface);
-  background-color: var(--accent);
-  border-color: var(--accent);
-}
-
-.btn-dark:hover {
+  color: #ffffff;
   background-color: var(--ink);
   border-color: var(--ink);
 }
 
+.btn-dark:hover {
+  background-color: #333333;
+  border-color: #333333;
+}
+
 .btn-outline-dark {
-  color: var(--accent);
-  border-color: var(--accent);
+  color: var(--ink);
+  border-color: var(--ink);
 }
 
 .btn-outline-dark:hover {
-  color: var(--surface);
-  background-color: var(--accent);
+  color: #ffffff;
+  background-color: var(--ink);
 }
 
 .btn-outline-secondary {
@@ -278,17 +295,17 @@
 }
 
 .btn-sm {
-  padding: 0.2rem 0.55rem;
-  font-size: 0.84rem;
+  padding: 0.22rem 0.58rem;
+  font-size: 0.85rem;
 }
 
 .country-load-btn {
-  padding: 0.15rem 0.65rem;
+  padding: 0.18rem 0.7rem;
 }
 
 .badge {
   display: inline-block;
-  padding: 0.2em 0.55em;
+  padding: 0.22em 0.6em;
   font-size: 0.82rem;
   font-weight: 700;
   line-height: 1.25;
@@ -302,9 +319,9 @@
 }
 
 .badge-dark {
-  color: var(--accent);
-  background-color: #eaf1f3;
-  border: 1px solid #bfd1d8;
+  color: var(--ink);
+  background-color: var(--subtle);
+  border: 1px solid var(--rule);
 }
 
 .badge-secondary {
@@ -318,22 +335,22 @@
 }
 
 .badge-error {
-  color: #7f1d1d;
-  background-color: #fef2f2;
-  border: 1px solid #991b1b;
+  color: #000000;
+  background-color: #f7f7f7;
+  border: 1.5px solid #000000;
   max-width: 420px;
   text-align: left;
 }
 
 .alert {
-  padding: 0.8rem 1rem;
-  margin-bottom: 1rem;
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1.1rem;
   border: 1px solid var(--rule);
-  font-size: 0.92rem;
+  font-size: 0.94rem;
 }
 
 .alert-dark {
   color: var(--ink);
   background-color: var(--surface);
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--ink);
 }

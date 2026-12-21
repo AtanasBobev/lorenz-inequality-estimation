@@ -25,10 +25,10 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
   const toY = (L: number) => pad.top + (1 - L) * plotH;
 
   // Grid lines
-  ctx.strokeStyle = "#e6e2d8";
+  ctx.strokeStyle = "#e5e5e5";
   ctx.lineWidth = 1;
   ctx.font = "12px 'Times New Roman', Times, Georgia, serif";
-  ctx.fillStyle = "#525252";
+  ctx.fillStyle = "#595959";
   ctx.textAlign = "center";
 
   for (let i = 0; i <= 5; i++) {
@@ -54,7 +54,7 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
 
   // Axis labels
   ctx.font = "13px 'Times New Roman', Times, Georgia, serif";
-  ctx.fillStyle = "#1c1c1c";
+  ctx.fillStyle = "#000000";
   ctx.fillText("Cumulative population share (p)", pad.left + plotW / 2, h - 10);
 
   ctx.save();
@@ -64,12 +64,15 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
   ctx.restore();
 
   // Observed chords, not a pointwise Gastwirth envelope.
-  const pts = state.dataset.points;
+  const pts = state.dataset.points.filter(
+    (pt) => Number.isFinite(pt.populationShare) && Number.isFinite(pt.incomeShare)
+  );
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
   if (pts.length >= 2) {
     ctx.beginPath();
-    ctx.moveTo(toX(pts[0].populationShare), toY(pts[0].incomeShare));
+    ctx.moveTo(toX(clamp01(pts[0].populationShare)), toY(clamp01(pts[0].incomeShare)));
     for (let i = 1; i < pts.length; i++) {
-      ctx.lineTo(toX(pts[i].populationShare), toY(pts[i].incomeShare));
+      ctx.lineTo(toX(clamp01(pts[i].populationShare)), toY(clamp01(pts[i].incomeShare)));
     }
     ctx.strokeStyle = "#9baaa0";
     ctx.lineWidth = 1.0;
@@ -90,7 +93,7 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
 
   // Lorenz curve
   if (state.currentModel && state.validation.isValid) {
-    ctx.strokeStyle = "#1f4e5f";
+    ctx.strokeStyle = "#000000";
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     const steps = 200;
@@ -108,7 +111,7 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
   // Optional comparison curve overlay
   if (state.compareModel) {
     ctx.save();
-    ctx.strokeStyle = "#8c3b2b";
+    ctx.strokeStyle = "#595959";
     ctx.lineWidth = 2.0;
     ctx.setLineDash([6, 4]);
     ctx.beginPath();
@@ -189,8 +192,8 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
 
   // Quantile knots
   for (const pt of pts) {
-    const x = toX(pt.populationShare);
-    const y = toY(pt.incomeShare);
+    const x = toX(clamp01(pt.populationShare));
+    const y = toY(clamp01(pt.incomeShare));
 
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#111827";
@@ -204,6 +207,22 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
     ctx.beginPath();
     ctx.arc(x, y, 2.0, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Re-draw poverty marker on top of knots so it stays visible when H lands near a knot
+  if (
+    state.currentHeadcount > 0 &&
+    state.currentHeadcount < 1 &&
+    state.currentModel &&
+    state.validation.isValid
+  ) {
+    const xH = toX(state.currentHeadcount);
+    const yH = toY(state.currentModel.evaluate(state.currentHeadcount));
+    ctx.fillStyle = "#1a1a1a";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(xH - 4.5, yH - 4.5, 9, 9);
+    ctx.strokeRect(xH - 4.5, yH - 4.5, 9, 9);
   }
 
   // Pointer hover crosshair
@@ -226,7 +245,7 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
     ctx.moveTo(pad.left, hy);
     ctx.lineTo(pad.left + plotW, hy);
     ctx.stroke();
-    ctx.fillStyle = "#1f4e5f";
+    ctx.fillStyle = "#000000";
     ctx.beginPath();
     ctx.arc(hx, hy, 4, 0, Math.PI * 2);
     ctx.fill();

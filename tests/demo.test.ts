@@ -81,6 +81,14 @@ describe("Demo UI validation, presets, ingestion, and engine bridge", () => {
     ]);
     expect(validateQuantilePoints(repaired).isValid).toBe(true);
     expect(repaired).toHaveLength(3);
+
+    // 2-row anchor-only table restores a valid 3-row curve
+    const twoRow = autoRepairQuantiles([
+      { populationShare: 0, incomeShare: 0 },
+      { populationShare: 1, incomeShare: 1 }
+    ]);
+    expect(validateQuantilePoints(twoRow).isValid).toBe(true);
+    expect(twoRow).toHaveLength(3);
   });
 
   it("validates economic parameters and warns on extreme poverty lines", () => {
@@ -107,6 +115,25 @@ describe("Demo UI validation, presets, ingestion, and engine bridge", () => {
 
     const empty = parseRawContent("", "empty.csv", 10000);
     expect(empty.success).toBe(false);
+
+    // World Bank indicator fallback
+    const wb = parseRawContent("Q1,10\nQ2,15\nQ3,19\nQ4,23\nQ5,33", "wb.csv", 10000);
+    expect(wb.success).toBe(true);
+    expect(wb.dataset?.points.length).toBe(6);
+
+    // Income bracket fallback
+    const br = parseRawContent(
+      "0,10000,40,6000\n10000,25000,40,17000\n25000,+,20,50000",
+      "br.csv",
+      10000
+    );
+    expect(br.success).toBe(true);
+    expect(br.dataset?.meanIncome).toBeCloseTo(19200, 1);
+
+    // Nonsensical JSON null array fails cleanly
+    const nulls = parseRawContent("[null, null]", "bad.json", 10000);
+    expect(nulls.success).toBe(false);
+    expect(nulls.errorMessage).toContain("Invalid quantile object");
   });
 
   it("loads, validates, and evaluates all newly added international presets", () => {

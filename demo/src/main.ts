@@ -13,9 +13,11 @@ import {
   renderModelSelectionTable,
   renderLoocvTable,
   renderValidationErrorBadge,
-  setStatusBadge
+  setStatusBadge,
+  showInlineError
 } from "./metricsRenderer.js";
 import { renderInterpretation, clearInterpretation } from "./interpretationRenderer.js";
+import { renderExplainerDiagrams } from "./explainerDiagrams.js";
 import { bindDemoEvents } from "./eventHandlers.js";
 
 const initialPreset = loadPreset("bg_nsi_2022");
@@ -113,6 +115,7 @@ function recompute(): void {
     console.error("Recompute error:", err);
     const errMsg = err instanceof Error ? err.message : "Solver Error";
     setStatusBadge(el.badgeStatus, "error", errMsg, errMsg);
+    showInlineError(el, "Calculation error:", errMsg);
   }
 }
 
@@ -131,7 +134,7 @@ function clearResults(): void {
     el.outTop1AndElasticity,
     el.outTop10And01
   ]) {
-    if (output) output.textContent = "—";
+    if (output) output.textContent = "-";
   }
   el.modelSelectionTableBody?.replaceChildren();
   el.loocvTableBody?.replaceChildren();
@@ -251,6 +254,7 @@ syncSplicingThreshold(state.splicingThreshold);
 
 if (typeof document !== "undefined") {
   const initUI = () => {
+    renderExplainerDiagrams();
     if (el.selectPreset && el.selectPreset.value) {
       applyPreset(el.selectPreset.value);
     }

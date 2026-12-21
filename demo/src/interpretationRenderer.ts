@@ -54,12 +54,13 @@ export function renderInterpretation(
   const list = document.createElement("ul");
   list.className = "interpretation-list";
 
-  const basisSuffix = state.incomeConceptLabel
-    ? ` (measured on ${state.incomeConceptLabel.toLowerCase()})`
-    : "";
+  const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
   const intro = document.createElement("p");
   intro.className = "interpretation-summary";
-  intro.textContent = `With the current dataset and curve settings, the estimated Gini index is ${giniText} (${giniPts} on a 0–100 scale)${basisSuffix}, which points to ${classifyGini(gini)}.`;
+  const basisClause = state.incomeConceptLabel
+    ? `Measured on ${lowerFirst(state.incomeConceptLabel)}, this points to ${classifyGini(gini)}.`
+    : `This points to ${classifyGini(gini)}.`;
+  intro.textContent = `With the current dataset and curve settings, the estimated Gini index is ${giniText}, or ${giniPts} on a 0 to 100 scale. ${basisClause}`;
 
   let gapBody = isFinite(metrics.palmaRatio)
     ? `The Palma ratio is ${metrics.palmaRatio.toFixed(2)}, meaning the richest 10% together receive about ${metrics.palmaRatio.toFixed(2)} times as much income as the poorest 40% combined.`
@@ -74,7 +75,7 @@ export function renderInterpretation(
     gapBody +=
       direction === "matches"
         ? ` This closely matches the ${refKind} of ${state.benchmarkGini.toFixed(3)}.`
-        : ` This ${direction} the ${refKind} (${state.benchmarkGini.toFixed(3)}) by ${absDiff.toFixed(3)} points—an expected difference when working from grouped brackets instead of individual households.`;
+        : ` This ${direction} the ${refKind} (${state.benchmarkGini.toFixed(3)}) by ${absDiff.toFixed(3)} points, which is normal when working from grouped brackets instead of individual households.`;
   }
   appendItem(list, "Overall income gap", gapBody);
 

@@ -1,6 +1,8 @@
-# Lorenz Inequality Estimation
+# Inequality Research
 
-![Lorenz research workspace](assets/demo_screenshot.png)
+![Inequality Research](assets/demo_screenshot.png)
+
+![Inequality Research calculator and Key estimates](assets/demo_calculator.png)
 
 Senior Project at American University in Bulgaria, Department of Computer Science
 
@@ -15,7 +17,7 @@ The numerical algorithms (Thomas tridiagonal solver, Fritsch-Carlson PCHIP splin
 - Splices a Pareto Type I upper tail (or a two-component Generalized Pareto mixture with varying $\alpha(p)$) at $p^_$, matching $L(p^_)$ and, when calibration is admissible and unclamped, $L'(p^*)$ in closed form. Fallback calibration or an explicit exponent can break derivative continuity.
 - Computes the exact chord lower bound $G_L$ for admissible convex Lorenz curves and either the exact Gastwirth (1972) upper bound (when bracket cutoffs are supplied) or a secant-approximated upper endpoint $\hat{G}_U$. Membership in $[G_L, \hat{G}_U]$ checks the reconstructed estimate, not external ground truth or a statistical confidence interval.
 - Computes additional policy measures including FGT poverty gap ($FGT_1$) and severity ($FGT_2$), Theil $T$ / $L$, Atkinson $A(\varepsilon)$, and leave-one-knot-out cross-validation (LOOCV) alongside in-sample AICc.
-- Runs entirely in the browser (`demo/app/bundle.js`) or Node.js (ES2022) with zero runtime packages. Latency depends on hardware, runtime, dataset and pipeline; rerun `npm run benchmark` for the current revision rather than treating the paper's measurements as current guarantees.
+- Runs entirely in the browser (`demo/app/bundle.js` and `demo/app/bundle.css`) or Node.js (ES2022) with zero runtime packages. Includes 22 loadable modern and historical country surveys (Bulgaria, EU-27, Slovakia, Slovenia, Norway, France, Japan, United Kingdom, Germany, Russia, India, Nigeria, Indonesia, China, Mexico, United States, Brazil, South Africa, plus historical 1981 to 1993 surveys) alongside synthetic benchmarks. Latency depends on hardware, runtime, dataset and pipeline; rerun `npm run benchmark` for the current revision rather than treating the paper's measurements as current guarantees.
 
 ## Requirements
 
@@ -98,7 +100,7 @@ src/
 │   └── BisectionSolver.ts     # Bracketing bisection fallback
 ├── data/
 │   ├── censusDatasets.ts        # Built-in NSI 2022, Eurostat EU-27, and US CPS datasets
-│   ├── internationalDatasets.ts # Norway, Germany, Brazil, and South Africa World Bank datasets
+│   ├── internationalDatasets.ts # 19 World Bank PIP modern and historical country datasets
 │   └── DatasetParser.ts         # CSV/TSV/JSON, income-bracket, and World Bank parsers
 ├── simulation/
 │   ├── SyntheticDistribution.ts     # Interface for ground-truth distributions
@@ -115,10 +117,10 @@ src/
     ├── DownsamplingStressTester.ts  # Coarsening tests from deciles down to tertiles
     └── ModelSelectionEvaluator.ts   # AIC, AICc, BIC, Akaike weights, and p* search
 demo/
-├── index.html                 # Interactive browser UI
-├── style.css                  # Main stylesheet entry point
+├── index.html                 # Single-pane explainer webpage and interactive calculator
+├── style.css                  # Main stylesheet entry point (bundled to demo/app/bundle.css)
 ├── styles/                    # Modular CSS (layout, forms, tables, charts)
-└── src/                       # Browser TypeScript controllers and Canvas 2D charts
+└── src/                       # Browser TypeScript controllers, SVG diagrams, and Canvas charts
 benchmarks/
 ├── runBenchmarks.ts           # Benchmark entry point
 ├── latencyBenchmarks.ts       # 10,000-iteration timing suite
@@ -222,15 +224,16 @@ mathematical claim made in the paper.
 
 ### Defects corrected in this revision
 
-| Area                      | Defect and correction                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Input contract            | The core accepted `NaN`, infinite means and invalid share coordinates. It now rejects non-finite, out-of-range and above-diagonal coordinates, and snapshots/freezes the dataset so caller mutation cannot invalidate cached coefficients.                                                                                                            |
-| PCHIP                     | Two-anchor data could bend away from equality. Two-point interpolation is now linear; nonuniform brackets use interval-weighted harmonic tangents and one-sided endpoint estimates.                                                                                                                                                                   |
-| Quadrature                | Infinite step counts could fail to terminate, and fractional/`NaN` counts could produce invalid results. Both integrators now require safe integer counts and finite limits.                                                                                                                                                                          |
-| Model diagnostics         | All-infinite AICc comparisons yielded `NaN` weights; a search could report a default knot with an infinite score. These cases now fail explicitly. Evidence ratios are now relative to the best candidate, not inverse normalized weights.                                                                                                            |
-| Interval reporting        | Half the interval width was reported as the maximum error of an arbitrary estimate. `maxError` now measures the greatest distance from the estimate to an approximate endpoint; it is still not a guaranteed error against ground truth.                                                                                                              |
-| Browser state             | Invalid/blank inputs left old metrics visible; edits retained official/synthetic benchmark comparisons; repeated insertion produced duplicate knots; repair could reverse crowded population shares. Results are now cleared, edited data loses benchmark attribution, insertion uses the actual final bracket, and repair deduplicates observations. |
-| Interpretation and design | The chart incorrectly shaded the region between equality and grouped chords as a Gastwirth envelope. It now draws only the observed chords. The workspace uses restrained typography, a paper/teal palette, accessible input labels, responsive layouts and explicit methodological caveats.                                                          |
+| Area                         | Defect and correction                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Input contract               | The core accepted `NaN`, infinite means and invalid share coordinates. It now rejects non-finite, out-of-range and above-diagonal coordinates, and snapshots/freezes the dataset so caller mutation cannot invalidate cached coefficients.                                                                                                                                                                                                                                                                                                                                 |
+| PCHIP                        | Two-anchor data could bend away from equality. Two-point interpolation is now linear; nonuniform brackets use interval-weighted harmonic tangents and one-sided endpoint estimates.                                                                                                                                                                                                                                                                                                                                                                                        |
+| Quadrature                   | Infinite step counts could fail to terminate, and fractional/`NaN` counts could produce invalid results. Both integrators now require safe integer counts and finite limits.                                                                                                                                                                                                                                                                                                                                                                                               |
+| Model diagnostics            | All-infinite AICc comparisons yielded `NaN` weights; a search could report a default knot with an infinite score. These cases now fail explicitly. Evidence ratios are now relative to the best candidate, not inverse normalized weights.                                                                                                                                                                                                                                                                                                                                 |
+| Interval reporting           | Half the interval width was reported as the maximum error of an arbitrary estimate. `maxError` now measures the greatest distance from the estimate to an approximate endpoint; it is still not a guaranteed error against ground truth.                                                                                                                                                                                                                                                                                                                                   |
+| Browser state                | Invalid/blank inputs left old metrics visible; edits retained official/synthetic benchmark comparisons; repeated insertion produced duplicate knots; repair could reverse crowded population shares. Results are now cleared, edited data loses benchmark attribution, insertion uses the actual final bracket, and repair deduplicates observations.                                                                                                                                                                                                                      |
+| Interpretation and design    | The chart incorrectly shaded the region between equality and grouped chords as a Gastwirth envelope. It now draws only the observed chords. The workspace uses a single-pane monochrome editorial layout (white background, black ink, Times New Roman), nine inline SVG explainer diagrams computed directly from `src/`, bundled CSS/JS with cache-busting hashes, accessible labels, and explicit methodological caveats.                                                                                                                                               |
+| Parser and fuzzing hardening | `DatasetParser` now rejects `null`/non-object JSON array entries, non-finite `p`/`L` coordinates, and non-positive/non-finite `meanIncome`. Browser file ingestion enforces a 2 MB size limit with World Bank and income-bracket fallbacks; `autoRepairQuantiles` guarantees a valid 3-knot curve even after deleting all interior rows; `recompute()` surfaces solver errors inline; charts clamp invalid values so axes are never overwritten. Verified against an adversarial browser fuzzing pass with zero console errors, zero XSS, and zero `NaN`/`Infinity` leaks. |
 
 ### Remaining priorities before submission
 

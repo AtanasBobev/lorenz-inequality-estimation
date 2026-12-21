@@ -23,13 +23,13 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
 
   const maxY = 3.5;
   const toX = (p: number) => pad.left + p * plotW;
-  const toY = (val: number) => pad.top + (1 - Math.min(val, maxY) / maxY) * plotH;
+  const toY = (val: number) => pad.top + (1 - Math.max(0, Math.min(val, maxY)) / maxY) * plotH;
 
   // Grid lines
-  ctx.strokeStyle = "#e6e2d8";
+  ctx.strokeStyle = "#e5e5e5";
   ctx.lineWidth = 1;
   ctx.font = "12px 'Times New Roman', Times, Georgia, serif";
-  ctx.fillStyle = "#525252";
+  ctx.fillStyle = "#595959";
   ctx.textAlign = "center";
 
   for (let i = 0; i <= 5; i++) {
@@ -57,7 +57,7 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
 
   // Axis labels
   ctx.font = "13px 'Times New Roman', Times, Georgia, serif";
-  ctx.fillStyle = "#1c1c1c";
+  ctx.fillStyle = "#000000";
   ctx.fillText("Population share (p)", pad.left + plotW / 2, h - 8);
 
   ctx.save();
@@ -68,13 +68,14 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
 
   // Marginal income derivative curve
   if (state.currentModel && state.validation.isValid) {
-    ctx.strokeStyle = "#1f4e5f";
+    ctx.strokeStyle = "#000000";
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     const steps = 180;
     for (let i = 1; i <= steps; i++) {
       const p = Math.min(0.99, i / steps);
       const deriv = state.currentModel.derivative(p);
+      if (!Number.isFinite(deriv)) continue;
       const x = toX(p);
       const y = toY(deriv);
       if (i === 1) ctx.moveTo(x, y);
@@ -124,12 +125,18 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
     ctx.fillStyle = "#111827";
     ctx.fillRect(xH - 2, yZ - 2, 4, 4);
 
-    // Coordinate tag
+    // Coordinate tag with clean halo placed clear of the curve
     ctx.font = "bold 12px 'Times New Roman', Times, Georgia, serif";
-    ctx.fillStyle = "#1c1c1c";
-    ctx.textAlign = "left";
     const tagText = `H = ${(state.currentHeadcount * 100).toFixed(1)}%`;
-    ctx.fillText(tagText, xH + 8, Math.max(pad.top + 14, yZ - 6));
+    const tagW = ctx.measureText(tagText).width;
+    const placeLeft = xH + 10 + tagW > pad.left + plotW;
+    const tagX = placeLeft ? xH - tagW - 8 : xH + 8;
+    const tagY = Math.max(pad.top + 14, yZ - 14);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.fillRect(tagX - 3, tagY - 12, tagW + 6, 16);
+    ctx.fillStyle = "#000000";
+    ctx.textAlign = "left";
+    ctx.fillText(tagText, tagX, tagY);
   }
 
   // Pointer hover crosshair
@@ -145,7 +152,7 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
     ctx.moveTo(hx, pad.top);
     ctx.lineTo(hx, pad.top + plotH);
     ctx.stroke();
-    ctx.fillStyle = "#1f4e5f";
+    ctx.fillStyle = "#000000";
     ctx.beginPath();
     ctx.arc(hx, hy, 4, 0, Math.PI * 2);
     ctx.fill();

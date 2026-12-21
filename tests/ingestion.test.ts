@@ -187,6 +187,20 @@ p,marginal_share
         ])
       )
     ).toThrow(/Invalid numerical properties/);
+    expect(() => DatasetParser.parseJson("[null, null]")).toThrow(/Invalid quantile object/);
+    expect(() => DatasetParser.parseJson("[1, 2]")).toThrow(/Invalid quantile object/);
+    expect(() =>
+      DatasetParser.parseJson(JSON.stringify({ p: [0, 0.5, 1], L: [0, 0.2, 1], meanIncome: -500 }))
+    ).toThrow(/meanIncome/);
+    expect(() =>
+      DatasetParser.parseJson(JSON.stringify({ p: [0, 0.5, 1], L: [0, 0.2, 1], meanIncome: "bad" }))
+    ).toThrow(/meanIncome/);
+    expect(() => DatasetParser.validateQuantiles({ p: [NaN, 1], L: [0, 1] })).toThrow(
+      /finite numbers/
+    );
+    expect(() => DatasetParser.validateQuantiles({ p: [0, 1], L: [Infinity, 1] })).toThrow(
+      /finite numbers/
+    );
     expect(() => DatasetParser.parseJson(JSON.stringify({ foo: "bar" }))).toThrow(
       /Unrecognized JSON structure/
     );

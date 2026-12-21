@@ -113,13 +113,17 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
   }
 
   if (el.numSplice) {
-    const onNumSplice = (e: Event) => {
+    el.numSplice.addEventListener("input", (e: Event) => {
       cb.clearOptimalKnotBadge();
       const val = parseFloat((e.target as HTMLInputElement).value);
-      if (!isNaN(val)) cb.syncSplicingThreshold(val);
-    };
-    el.numSplice.addEventListener("input", onNumSplice);
-    el.numSplice.addEventListener("change", onNumSplice);
+      state.splicingThreshold = val;
+      cb.recompute();
+    });
+    el.numSplice.addEventListener("change", (e: Event) => {
+      cb.clearOptimalKnotBadge();
+      const val = parseFloat((e.target as HTMLInputElement).value);
+      cb.syncSplicingThreshold(val);
+    });
   }
 
   if (el.inputPoverty) {
@@ -146,8 +150,16 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
     el.btnAddRow.addEventListener("click", () => {
       const pts = state.dataset.points;
       const lastSec = pts[pts.length - 2];
-      const newP = lastSec ? (lastSec.populationShare + 1.0) / 2 : 0.5;
-      const newL = lastSec ? (lastSec.incomeShare + 1.0) / 2 : 0.5;
+      const baseP =
+        lastSec && Number.isFinite(lastSec.populationShare)
+          ? Math.min(0.98, Math.max(0.01, lastSec.populationShare))
+          : 0.5;
+      const baseL =
+        lastSec && Number.isFinite(lastSec.incomeShare)
+          ? Math.min(baseP, Math.max(0, lastSec.incomeShare))
+          : 0.25;
+      const newP = Number(((baseP + 1.0) / 2).toFixed(3));
+      const newL = Number(Math.min(newP, (baseL + 1.0) / 2).toFixed(3));
 
       cb.clearBenchmark();
       pts.splice(pts.length - 1, 0, { populationShare: newP, incomeShare: newL });
@@ -221,6 +233,16 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
           meanIncome: res.dataset.meanIncome,
           points: res.dataset.points.map((pt) => ({ ...pt }))
         };
+        if (el.inputMeanIncome && Number.isFinite(res.dataset.meanIncome)) {
+          const mv = String(Math.round(res.dataset.meanIncome));
+          el.inputMeanIncome.value = mv;
+          el.inputMeanIncome.setAttribute("value", mv);
+        }
+        if (state.dataset.points.length >= 3) {
+          cb.syncSplicingThreshold(
+            state.dataset.points[state.dataset.points.length - 2].populationShare
+          );
+        }
         cb.clearBenchmark();
         if (el.boxPasteArea) el.boxPasteArea.style.display = "none";
         if (el.btnTogglePaste) el.btnTogglePaste.textContent = "Paste data";
@@ -243,6 +265,16 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
           meanIncome: res.dataset.meanIncome,
           points: res.dataset.points.map((pt) => ({ ...pt }))
         };
+        if (el.inputMeanIncome && Number.isFinite(res.dataset.meanIncome)) {
+          const mv = String(Math.round(res.dataset.meanIncome));
+          el.inputMeanIncome.value = mv;
+          el.inputMeanIncome.setAttribute("value", mv);
+        }
+        if (state.dataset.points.length >= 3) {
+          cb.syncSplicingThreshold(
+            state.dataset.points[state.dataset.points.length - 2].populationShare
+          );
+        }
         cb.updateTable();
         cb.recompute();
       } else {

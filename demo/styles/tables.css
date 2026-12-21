@@ -9,34 +9,60 @@
   color: var(--ink);
   vertical-align: middle;
   border-collapse: collapse;
-  font-size: 0.92rem;
+  font-size: 0.93rem;
 }
 
 .table th,
 .table td {
   padding: 0.45rem 0.65rem;
-  border: 1px solid var(--rule);
+  border: 0;
+  border-bottom: 1px solid #ececec;
 }
 
-.table-light th {
-  background-color: var(--subtle);
+.table thead th {
+  border-bottom: 1px solid var(--ink);
   color: var(--ink);
   font-weight: 700;
+  text-align: left;
+  background: transparent;
 }
 
 .table-hover tbody tr:hover {
-  background-color: var(--subtle);
+  background-color: #fafafa;
 }
 
 .table-row-invalid {
-  background-color: #fef2f2 !important;
+  background-color: #f2f2f2 !important;
 }
 
 .knot-table-wrap {
-  max-height: 240px;
+  max-height: 460px;
   overflow-y: auto;
-  border: 1px solid var(--rule);
   margin-top: 0.3rem;
+}
+
+.knot-table-wrap input[type="number"] {
+  font-family: var(--font-serif);
+  font-variant-numeric: tabular-nums;
+  padding: 0.22rem 0.4rem;
+  text-align: right;
+  -moz-appearance: textfield;
+}
+
+.knot-table-wrap .badge-secondary:not(.badge-na) {
+  display: block;
+  width: 100%;
+  text-align: right;
+  padding: 0.24rem 0.45rem;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  border-color: transparent;
+}
+
+.knot-table-wrap input[type="number"]::-webkit-inner-spin-button,
+.knot-table-wrap input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .model-selection-table {
@@ -45,12 +71,11 @@
 
 .model-selection-table th {
   font-weight: 700;
-  background-color: var(--subtle);
-  padding: 0.45rem 0.6rem;
+  padding: 0.5rem 0.55rem;
 }
 
 .model-selection-table td {
-  padding: 0.45rem 0.6rem;
+  padding: 0.48rem 0.55rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -59,31 +84,177 @@
 }
 
 .model-selection-table tr.best-model-row {
-  background-color: #eef4f6;
+  background-color: #efefef;
 }
 
+/* Booktabs-style international Gini table sized cleanly for single pane */
 .countries-table {
   background: var(--surface);
-  font-size: 0.95rem;
+  font-size: 0.93rem;
 }
 
 .countries-table th,
 .countries-table td {
   border-left: 0;
   border-right: 0;
-  padding: 0.55rem 0.8rem;
+  border-top: 0;
+  border-bottom: 1px solid #ececec;
+  padding: 0.52rem 0.6rem;
 }
 
 .countries-table thead th {
-  border-top: 2px solid var(--ink);
+  background: transparent;
+  border-top: 1.5px solid var(--ink);
   border-bottom: 1px solid var(--ink);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.countries-table tbody tr:hover {
+  background: #fafafa;
 }
 
 .countries-table tbody tr:last-child td {
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.country-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.gini-col-head {
+  min-width: 185px;
+}
+
+.gini-bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .num-cell {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+  min-width: 4.9rem;
+  white-space: nowrap;
+}
+
+.gini-alt {
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.gini-bar-track {
+  flex: 1 1 auto;
+  height: 6px;
+  background: #eaeaea;
+  max-width: 100px;
+  overflow: hidden;
+}
+
+.gini-bar-fill {
+  display: block;
+  height: 100%;
+  background: #404040;
+}
+
+.gini-bar-fill.gini-bar-high {
+  background: #000000;
+}
+
+.source-cell {
+  color: var(--muted);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+/* Key estimates booktabs table */
+.metrics-table {
+  font-size: 0.94rem;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.metrics-table thead th {
+  border-bottom: 1px solid var(--ink);
+  padding: 0.55rem 0.65rem;
+}
+
+.metrics-table tbody th,
+.metrics-table tbody td {
+  padding: 0.54rem 0.65rem;
+  border-bottom: 1px solid #eaeaea;
+  vertical-align: middle;
+}
+
+.metrics-table tbody tr:last-child th,
+.metrics-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.metrics-table tbody th {
+  font-weight: 700;
+  text-align: left;
+  color: var(--ink);
+  width: 34%;
+}
+
+.metrics-table .metric-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+  width: 24%;
+}
+
+.metrics-table .metric-value-primary {
+  font-size: 1.28rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.metrics-table .metric-row-primary {
+  background: #fafafa;
+}
+
+.metrics-table .metric-note-cell {
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+/* Pros and cons comparison table for other inequality measures */
+.measures-table {
+  font-size: 0.91rem;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.measures-table thead th {
+  border-bottom: 1px solid var(--ink);
+  padding: 0.55rem 0.6rem;
+}
+
+.measures-table tbody th,
+.measures-table tbody td {
+  padding: 0.62rem 0.6rem;
+  border-bottom: 1px solid #eaeaea;
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.measures-table tbody tr:last-child th,
+.measures-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.measures-table tbody th {
+  font-weight: 700;
+  text-align: left;
+  color: var(--ink);
+  white-space: nowrap;
 }

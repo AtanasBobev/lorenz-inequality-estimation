@@ -9,6 +9,21 @@ import {
   GERMANY_WB_2022,
   BRAZIL_WB_2022,
   SOUTH_AFRICA_WB_2014,
+  SLOVAKIA_WB_2023,
+  SLOVENIA_WB_2023,
+  FRANCE_WB_2023,
+  JAPAN_WB_2020,
+  UK_WB_2021,
+  HUNGARY_PR_1987,
+  INDIA_WB_2023,
+  BULGARIA_PR_1989,
+  CHINA_WB_1981,
+  RUSSIA_WB_2023,
+  NIGERIA_WB_2022,
+  INDONESIA_WB_2025,
+  CHINA_WB_2022,
+  MEXICO_WB_2024,
+  RUSSIA_WB_1993,
   LogNormalDistribution,
   SinghMaddalaDistribution,
   DagumDistribution
@@ -61,6 +76,36 @@ export function loadPreset(key: string): PresetResult {
       return fromBenchmark(BRAZIL_WB_2022, "World Bank WDI (Brazil 2022)", "USD");
     case "za_wb_2014":
       return fromBenchmark(SOUTH_AFRICA_WB_2014, "World Bank PIP (South Africa 2014)", "USD");
+    case "sk_wb_2023":
+      return fromBenchmark(SLOVAKIA_WB_2023, "World Bank PIP (Slovakia 2023)", "USD");
+    case "si_wb_2023":
+      return fromBenchmark(SLOVENIA_WB_2023, "World Bank PIP (Slovenia 2023)", "USD");
+    case "fr_wb_2023":
+      return fromBenchmark(FRANCE_WB_2023, "World Bank PIP (France 2023)", "USD");
+    case "jp_wb_2020":
+      return fromBenchmark(JAPAN_WB_2020, "World Bank PIP (Japan 2020)", "USD");
+    case "uk_wb_2021":
+      return fromBenchmark(UK_WB_2021, "World Bank PIP (United Kingdom 2021)", "USD");
+    case "hu_pr_1987":
+      return fromBenchmark(HUNGARY_PR_1987, "World Bank PIP (Hungary 1987)", "USD");
+    case "in_wb_2023":
+      return fromBenchmark(INDIA_WB_2023, "World Bank PIP (India 2023)", "USD");
+    case "bg_pr_1989":
+      return fromBenchmark(BULGARIA_PR_1989, "World Bank PIP (Bulgaria 1989)", "USD");
+    case "cn_wb_1981":
+      return fromBenchmark(CHINA_WB_1981, "World Bank PIP (China 1981)", "USD");
+    case "ru_wb_2023":
+      return fromBenchmark(RUSSIA_WB_2023, "World Bank PIP (Russia 2023)", "USD");
+    case "ng_wb_2022":
+      return fromBenchmark(NIGERIA_WB_2022, "World Bank PIP (Nigeria 2022)", "USD");
+    case "id_wb_2025":
+      return fromBenchmark(INDONESIA_WB_2025, "World Bank PIP (Indonesia 2025)", "USD");
+    case "cn_wb_2022":
+      return fromBenchmark(CHINA_WB_2022, "World Bank PIP (China 2022)", "USD");
+    case "mx_wb_2024":
+      return fromBenchmark(MEXICO_WB_2024, "World Bank PIP (Mexico 2024)", "USD");
+    case "ru_wb_1993":
+      return fromBenchmark(RUSSIA_WB_1993, "World Bank PIP (Russia 1993)", "USD");
     case "syn_lognormal": {
       const syn = new LogNormalDistribution(0.7);
       return {
