@@ -71,6 +71,18 @@ describe("Demo UI validation, presets, ingestion, and engine bridge", () => {
     expect(validateQuantilePoints(repaired).isValid).toBe(true);
   });
 
+  it("deduplicates crowded observations without producing reversed population shares", () => {
+    const repaired = autoRepairQuantiles([
+      { populationShare: 0, incomeShare: 0 },
+      { populationShare: 0.99, incomeShare: 0.8 },
+      { populationShare: 0.99, incomeShare: 0.9 },
+      { populationShare: 0.99, incomeShare: 0.95 },
+      { populationShare: 1, incomeShare: 1 }
+    ]);
+    expect(validateQuantilePoints(repaired).isValid).toBe(true);
+    expect(repaired).toHaveLength(3);
+  });
+
   it("validates economic parameters and warns on extreme poverty lines", () => {
     expect(validateEconomicParameters(5000, 3000, 0.8).isValid).toBe(true);
     expect(validateEconomicParameters(-10, 3000, 0.8).isValid).toBe(false);

@@ -63,7 +63,7 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
   ctx.fillText("Cumulative income share L(p)", 0, 0);
   ctx.restore();
 
-  // Gastwirth bounding envelope
+  // Observed chords, not a pointwise Gastwirth envelope.
   const pts = state.dataset.points;
   if (pts.length >= 2) {
     ctx.beginPath();
@@ -71,14 +71,7 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
     for (let i = 1; i < pts.length; i++) {
       ctx.lineTo(toX(pts[i].populationShare), toY(pts[i].incomeShare));
     }
-    ctx.lineTo(toX(1), toY(1));
-    ctx.lineTo(toX(0), toY(0));
-    ctx.closePath();
-    ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
-    ctx.fill();
-
-    // Gastwirth lower bound chords
-    ctx.strokeStyle = "#adb5bd";
+    ctx.strokeStyle = "#9baaa0";
     ctx.lineWidth = 1.0;
     ctx.setLineDash([2, 3]);
     ctx.stroke();
@@ -97,7 +90,7 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
 
   // Lorenz curve
   if (state.currentModel && state.validation.isValid) {
-    ctx.strokeStyle = "#111827";
+    ctx.strokeStyle = "#246b60";
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     const steps = 200;

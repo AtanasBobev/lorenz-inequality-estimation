@@ -67,6 +67,44 @@ describe("CubicSplineLorenzCurve and PchipLorenzCurve", () => {
   });
 
   describe("PchipLorenzCurve with Convexity Enforcement", () => {
+    it("preserves equality for two knots with or without convexity repair", () => {
+      for (const enforceConvexity of [true, false]) {
+        const equality = new PchipLorenzCurve(
+          {
+            meanIncome: 1000,
+            points: [
+              { populationShare: 0, incomeShare: 0 },
+              { populationShare: 1, incomeShare: 1 }
+            ]
+          },
+          { enforceConvexity }
+        );
+        for (const p of [0, 0.2, 0.5, 0.8, 1]) {
+          expect(equality.evaluate(p)).toBeCloseTo(p, 12);
+          expect(equality.derivative(p)).toBeCloseTo(1, 12);
+          expect(equality.secondDerivative(p)).toBeCloseTo(0, 12);
+        }
+      }
+    });
+
+    it("uses interval-weighted harmonic tangents on unequal population brackets", () => {
+      const nonuniform = new PchipLorenzCurve(
+        {
+          meanIncome: 1000,
+          points: [
+            { populationShare: 0, incomeShare: 0 },
+            { populationShare: 0.1, incomeShare: 0.02 },
+            { populationShare: 0.5, incomeShare: 0.22 },
+            { populationShare: 1, incomeShare: 1 }
+          ]
+        },
+        { enforceConvexity: false }
+      );
+      expect(nonuniform.derivative(0.1)).toBeCloseTo(1.5 / (0.9 / 0.2 + 0.6 / 0.5), 12);
+      expect(nonuniform.derivative(0)).toBeCloseTo(0.14, 12);
+      expect(nonuniform.derivative(1)).toBeCloseTo((1.4 * 1.56 - 0.5 * 0.5) / 0.9, 12);
+    });
+
     const pchip = new PchipLorenzCurve(sampleCensusDataset, {
       enforceConvexity: true
     });

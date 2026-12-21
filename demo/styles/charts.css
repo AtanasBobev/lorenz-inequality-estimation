@@ -1,13 +1,11 @@
 .canvas-wrapper {
   width: 100%;
-  border: 1px solid #dee2e6;
-  border-radius: 0.25rem;
-  background-color: #ffffff;
+  background-color: var(--surface);
   overflow: hidden;
 }
 
 .lorenz-canvas-wrap {
-  height: 380px;
+  height: 400px;
 }
 
 .deriv-canvas-wrap {
@@ -43,15 +41,14 @@ canvas {
 .legend-icon.line-lorenz {
   width: 14px;
   height: 3px;
-  background: #111827;
+  background: var(--accent);
   border-radius: 1px;
 }
 
-.legend-icon.area-gastwirth {
+.legend-icon.line-chords {
   width: 14px;
-  height: 10px;
-  background: rgba(0, 0, 0, 0.05);
-  border: 1px dashed #adb5bd;
+  height: 2px;
+  border-top: 2px dashed #9baaa0;
 }
 
 .legend-icon.line-equality {
@@ -86,7 +83,7 @@ canvas {
 .legend-icon.line-deriv {
   width: 14px;
   height: 3px;
-  background: #111827;
+  background: var(--accent);
 }
 
 .legend-icon.line-thresh {
@@ -101,8 +98,23 @@ canvas {
   background: #212529;
 }
 
+.chart-note {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 450px) {
+  .lorenz-canvas-wrap {
+    height: 300px;
+  }
+}
+
 .d-flex {
   display: flex !important;
+}
+.flex-wrap {
+  flex-wrap: wrap !important;
 }
 .justify-content-between {
   justify-content: space-between !important;
@@ -151,6 +163,9 @@ canvas {
 .ms-3 {
   margin-left: 1rem !important;
 }
+.ms-1 {
+  margin-left: 0.25rem !important;
+}
 
 .p-0 {
   padding: 0 !important;
@@ -185,6 +200,9 @@ canvas {
 
 .text-center {
   text-align: center !important;
+}
+.text-end {
+  text-align: right !important;
 }
 .text-muted {
   color: #6c757d !important;

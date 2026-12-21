@@ -69,4 +69,19 @@ describe("Gastwirth Mathematical Error Bounds Certification (FR-6, NFR-2)", () =
     expect(metrics.povertyHeadcount).toBeDefined();
     expect(metrics.povertyHeadcount!).toBeGreaterThan(0.2);
   });
+
+  it("measures endpoint distance from the estimate, not half the interval width", () => {
+    const engine = new InequalityEngine(
+      new PchipLorenzCurve(BULGARIAN_NSI_2022.dataset),
+      new SimpsonsIntegrator(),
+      new BisectionSolver()
+    );
+    const interval = engine.certifyGastwirthBounds();
+    const atLowerEndpoint = engine.certifyGastwirthBounds(interval.lowerBound);
+    expect(atLowerEndpoint.maxError).toBeCloseTo(interval.intervalWidth, 12);
+    const atMidpoint = engine.certifyGastwirthBounds(
+      (interval.lowerBound + interval.upperBound) / 2
+    );
+    expect(atMidpoint.maxError).toBeCloseTo(interval.intervalWidth / 2, 12);
+  });
 });

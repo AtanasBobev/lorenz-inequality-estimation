@@ -12,10 +12,10 @@ export class TrapezoidalIntegrator implements NumericalIntegrator {
     upperLimit: number = 1,
     stepCount: number = 100
   ): GiniResult {
-    if (stepCount < 1) {
+    if (!Number.isSafeInteger(stepCount) || stepCount < 1) {
       throw new Error(`stepCount must be at least 1, received ${stepCount}.`);
     }
-    if (lowerLimit >= upperLimit) {
+    if (!Number.isFinite(lowerLimit) || !Number.isFinite(upperLimit) || lowerLimit >= upperLimit) {
       throw new Error(
         `Lower bound a (${lowerLimit}) must be strictly less than upper bound b (${upperLimit}).`
       );

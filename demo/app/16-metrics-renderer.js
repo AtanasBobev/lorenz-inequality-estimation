@@ -17,7 +17,7 @@ function createTableCell(text, className) {
 function updateModelDescription(el2, state2) {
   if (!el2.modelDescription) return;
   if (state2.modelType === "hybrid") {
-    el2.modelDescription.textContent = "Tail-spliced hybrid model: shape-preserving PCHIP body spliced onto an asymptotic Pareto tail with C^1 derivative continuity.";
+    el2.modelDescription.textContent = "PCHIP body with a calibrated Pareto tail. C^1 continuity holds for admissible, unclamped calibration; fallback exponents may introduce a derivative jump.";
   } else if (state2.modelType === "pchip") {
     el2.modelDescription.textContent = "Shape-preserving piecewise cubic Hermite interpolating polynomial (PCHIP) with harmonic slope weighting and iterative convexity cone projection.";
   } else {
@@ -135,8 +135,8 @@ function renderMacroMetrics(el2, state2, metrics) {
     } else {
       el2.labelBenchmarkGini.textContent = "Benchmark Ground Truth";
       el2.outBenchmarkGini.textContent = "N/A (Custom Data)";
-      el2.labelErrorGini.textContent = "Gastwirth Max Error Bound";
-      el2.outErrorGini.textContent = `\xB1${state2.currentGastwirth.maxError.toFixed(4)}`;
+      el2.labelErrorGini.textContent = "Approximate Interval Width";
+      el2.outErrorGini.textContent = state2.currentGastwirth.intervalWidth.toFixed(4);
     }
   }
   if (el2.outTop1AndElasticity && el2.outTop10And01) {
@@ -153,7 +153,7 @@ function renderMacroMetrics(el2, state2, metrics) {
     }
   }
   if (state2.currentGastwirth.isCertified) {
-    setStatusBadge(el2.badgeStatus, "pass", "G_est in [G_L, \u011C_U]");
+    setStatusBadge(el2.badgeStatus, "pass", "Within approximate interval");
   } else {
     const boundsMsg = `Outside Gastwirth bounds: Gini ${metrics.giniIndex.toFixed(4)} not in [${state2.currentGastwirth.lowerBound.toFixed(4)}, ${state2.currentGastwirth.upperBound.toFixed(4)}]`;
     setStatusBadge(el2.badgeStatus, "error", boundsMsg, boundsMsg);

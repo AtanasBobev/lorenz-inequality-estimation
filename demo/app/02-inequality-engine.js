@@ -123,7 +123,10 @@ var InequalityEngine = class {
     const intervalWidth = upperBound - lowerBound;
     const giniEstimate = estimatedGini ?? this.computeGini(200).giniIndex;
     const isCertified = giniEstimate >= lowerBound - 1e-7 && giniEstimate <= upperBound + 1e-7;
-    const maxError = 0.5 * intervalWidth;
+    const maxError = Math.max(
+      Math.abs(giniEstimate - lowerBound),
+      Math.abs(upperBound - giniEstimate)
+    );
     return {
       lowerBound,
       upperBound,

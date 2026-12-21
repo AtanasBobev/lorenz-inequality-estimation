@@ -6,8 +6,8 @@ export abstract class LorenzModel {
 
   constructor(dataset: QuantileDataset) {
     this.validateDataset(dataset);
-    this.dataset = dataset;
-    this.points = dataset.points;
+    this.points = Object.freeze(dataset.points.map((point) => Object.freeze({ ...point })));
+    this.dataset = Object.freeze({ meanIncome: dataset.meanIncome, points: this.points });
   }
 
   public abstract evaluate(p: number): number;
@@ -61,6 +61,9 @@ export abstract class LorenzModel {
   }
 
   protected clampPopulation(p: number): number {
+    if (!Number.isFinite(p)) {
+      throw new Error(`Population share must be finite, received ${p}.`);
+    }
     if (p < 0) return 0;
     if (p > 1) return 1;
     return p;
@@ -103,8 +106,24 @@ export abstract class LorenzModel {
     if (!dataset.points || dataset.points.length < 2) {
       throw new Error("Quantile dataset must contain at least 2 points.");
     }
-    if (dataset.meanIncome <= 0) {
+    if (!Number.isFinite(dataset.meanIncome) || dataset.meanIncome <= 0) {
       throw new Error(`Mean income must be positive, received ${dataset.meanIncome}.`);
+    }
+
+    for (const knot of dataset.points) {
+      if (
+        !Number.isFinite(knot.populationShare) ||
+        !Number.isFinite(knot.incomeShare) ||
+        knot.populationShare < 0 ||
+        knot.populationShare > 1 ||
+        knot.incomeShare < 0 ||
+        knot.incomeShare > 1
+      ) {
+        throw new Error("Quantile coordinates must be finite numbers in [0, 1].");
+      }
+      if (knot.incomeShare > knot.populationShare + 1e-9) {
+        throw new Error("Income shares must not exceed population shares (L(p) <= p).");
+      }
     }
 
     const firstKnot = dataset.points[0];

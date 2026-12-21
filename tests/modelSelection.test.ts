@@ -200,4 +200,39 @@ describe("ModelSelectionEvaluator - Information Criteria & Model Selection", () 
       })
     ).toThrow(/No admissible splicing knot found/);
   });
+
+  it("rejects undefined AICc rankings and searches with no finite admissible score", () => {
+    const dataset = {
+      meanIncome: 1000,
+      points: [
+        { populationShare: 0, incomeShare: 0 },
+        { populationShare: 0.5, incomeShare: 0.2 },
+        { populationShare: 1, incomeShare: 1 }
+      ]
+    };
+    const model = new PchipLorenzCurve(dataset);
+    expect(() =>
+      ModelSelectionEvaluator.compareModels(dataset, [{ name: "PCHIP", model, parameterCount: 2 }])
+    ).toThrow(/Insufficient quantile points/);
+    expect(() => ModelSelectionEvaluator.findOptimalKnot(dataset)).toThrow(/No admissible/);
+    expect(() =>
+      ModelSelectionEvaluator.findOptimalKnot(BULGARIAN_NSI_2022.dataset, { candidateKnots: [] })
+    ).toThrow(/No admissible/);
+  });
+
+  it("reports evidence ratios relative to the best candidate rather than inverse weights", () => {
+    const dataset = BULGARIAN_NSI_2022.dataset;
+    const model = new PchipLorenzCurve(dataset);
+    const ranked = ModelSelectionEvaluator.compareModels(dataset, [
+      { name: "First", model, parameterCount: 2 },
+      { name: "Identical", model, parameterCount: 2 },
+      { name: "More parameters", model, parameterCount: 3 }
+    ]);
+    expect(ranked[0].evidenceRatio).toBe(1);
+    expect(ranked[1].evidenceRatio).toBe(1);
+    expect(ranked[2].evidenceRatio).toBeCloseTo(
+      ranked[0].akaikeWeight / ranked[2].akaikeWeight,
+      12
+    );
+  });
 });

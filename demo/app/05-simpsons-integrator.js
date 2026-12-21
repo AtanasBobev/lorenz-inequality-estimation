@@ -3,10 +3,10 @@
 var SimpsonsIntegrator = class {
   name = "Composite Simpson's Rule";
   integrate(model, lowerLimit = 0, upperLimit = 1, stepCount = 100) {
-    if (stepCount < 2) {
+    if (!Number.isSafeInteger(stepCount) || stepCount < 2) {
       throw new Error(`stepCount must be at least 2, received ${stepCount}.`);
     }
-    if (lowerLimit >= upperLimit) {
+    if (!Number.isFinite(lowerLimit) || !Number.isFinite(upperLimit) || lowerLimit >= upperLimit) {
       throw new Error(
         `Lower bound a (${lowerLimit}) must be strictly less than upper bound b (${upperLimit}).`
       );
@@ -52,14 +52,28 @@ var PchipLorenzCurve = class extends LorenzModel {
       if (secantSlopes[i - 1] * secantSlopes[i] <= 0) {
         slopes[i] = 0;
       } else {
-        slopes[i] = 2 * secantSlopes[i - 1] * secantSlopes[i] / (secantSlopes[i - 1] + secantSlopes[i]);
+        const leftWeight = 2 * intervalWidths[i] + intervalWidths[i - 1];
+        const rightWeight = intervalWidths[i] + 2 * intervalWidths[i - 1];
+        slopes[i] = (leftWeight + rightWeight) / (leftWeight / secantSlopes[i - 1] + rightWeight / secantSlopes[i]);
       }
     }
-    slopes[0] = Math.max(0, 1.5 * secantSlopes[0] - 0.5 * slopes[1]);
-    slopes[knotCount - 1] = Math.max(
-      0,
-      1.5 * secantSlopes[knotCount - 2] - 0.5 * slopes[knotCount - 2]
-    );
+    if (knotCount === 2) {
+      slopes.fill(secantSlopes[0]);
+    } else {
+      const endpointSlope = (h0, h1, delta0, delta1) => Math.max(0, Math.min(3 * delta0, ((2 * h0 + h1) * delta0 - h0 * delta1) / (h0 + h1)));
+      slopes[0] = endpointSlope(
+        intervalWidths[0],
+        intervalWidths[1],
+        secantSlopes[0],
+        secantSlopes[1]
+      );
+      slopes[knotCount - 1] = endpointSlope(
+        intervalWidths[knotCount - 2],
+        intervalWidths[knotCount - 3],
+        secantSlopes[knotCount - 2],
+        secantSlopes[knotCount - 3]
+      );
+    }
     let repaired = false;
     if (shouldEnforceConvexity) {
       repaired = this.repairConvexity(slopes, secantSlopes, knotCount);
