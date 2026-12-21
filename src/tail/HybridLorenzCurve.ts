@@ -8,6 +8,16 @@ export interface HybridOptions {
   readonly tailAlpha?: number;
 }
 
+export interface SpliceContinuityDiagnostic {
+  readonly isC1Continuous: boolean;
+  readonly leftDerivative: number;
+  readonly rightDerivative: number;
+  readonly derivativeJump: number;
+  readonly usedFallbackCalibration: boolean;
+  readonly isLinearTailLimit: boolean;
+  readonly explicitTailAlpha: boolean;
+}
+
 // Splice a non-parametric spline body on [0, p*] onto an analytical Pareto power-law tail on (p*, 1]
 // Calibrate tail exponent alpha in closed form so both level L(p*) and marginal income L'(p*) match at p*
 export class HybridLorenzCurve extends LorenzModel {
@@ -16,6 +26,9 @@ export class HybridLorenzCurve extends LorenzModel {
   private readonly tailAlpha: number;
   private readonly lSplice: number;
   private readonly dSplice: number;
+  private readonly usedFallbackCalibration: boolean;
+  private readonly isLinearTailLimit: boolean;
+  private readonly explicitTailAlpha: boolean;
 
   constructor(dataset: QuantileDataset, options: HybridOptions = {}) {
     super(dataset);
@@ -42,8 +55,27 @@ export class HybridLorenzCurve extends LorenzModel {
         );
       }
       this.tailAlpha = options.tailAlpha;
+      this.explicitTailAlpha = true;
+      this.usedFallbackCalibration = false;
+      this.isLinearTailLimit = false;
     } else {
-      this.tailAlpha = this.computeAnalyticalAlpha(this.splicePoint, this.lSplice, this.dSplice);
+      this.explicitTailAlpha = false;
+      const remainingPop = 1 - this.splicePoint;
+      const remainingIncome = 1 - this.lSplice;
+      if (Math.abs(remainingIncome - remainingPop) <= 1e-12 && Math.abs(this.dSplice - 1) <= 1e-9) {
+        this.isLinearTailLimit = true;
+        this.usedFallbackCalibration = false;
+        this.tailAlpha = Number.POSITIVE_INFINITY;
+      } else {
+        this.isLinearTailLimit = false;
+        const calibrated = this.computeAnalyticalAlpha(
+          this.splicePoint,
+          this.lSplice,
+          this.dSplice
+        );
+        this.tailAlpha = calibrated.alpha;
+        this.usedFallbackCalibration = calibrated.usedFallback;
+      }
     }
   }
 
@@ -54,6 +86,10 @@ export class HybridLorenzCurve extends LorenzModel {
 
     if (clampedP <= this.splicePoint) {
       return this.bodyModel.evaluate(clampedP);
+    }
+
+    if (this.isLinearTailLimit) {
+      return clampedP;
     }
 
     const tailRatio = (1 - clampedP) / (1 - this.splicePoint);
@@ -71,6 +107,10 @@ export class HybridLorenzCurve extends LorenzModel {
       return this.bodyModel.derivative(clampedP);
     }
 
+    if (this.isLinearTailLimit) {
+      return 1;
+    }
+
     const safeRemainingPop = Math.max(1e-12, 1 - clampedP);
     const tailRatio = safeRemainingPop / (1 - this.splicePoint);
     const scaleFactor = ((1 - this.lSplice) / (1 - this.splicePoint)) * (1 - 1 / this.tailAlpha);
@@ -81,6 +121,10 @@ export class HybridLorenzCurve extends LorenzModel {
     const clampedP = this.clampPopulation(p);
     if (clampedP <= this.splicePoint) {
       return this.bodyModel.secondDerivative(clampedP);
+    }
+
+    if (this.isLinearTailLimit) {
+      return 0;
     }
 
     const tailWidthSquared = Math.pow(1 - this.splicePoint, 2);
@@ -105,7 +149,28 @@ export class HybridLorenzCurve extends LorenzModel {
     return this.bodyModel;
   }
 
+  public getContinuityDiagnostic(): SpliceContinuityDiagnostic {
+    const leftDerivative = this.dSplice;
+    const rightDerivative = this.isLinearTailLimit
+      ? 1
+      : ((1 - this.lSplice) / (1 - this.splicePoint)) * (1 - 1 / this.tailAlpha);
+    const derivativeJump = Math.abs(rightDerivative - leftDerivative);
+
+    return {
+      isC1Continuous: derivativeJump <= 1e-6,
+      leftDerivative,
+      rightDerivative,
+      derivativeJump,
+      usedFallbackCalibration: this.usedFallbackCalibration,
+      isLinearTailLimit: this.isLinearTailLimit,
+      explicitTailAlpha: this.explicitTailAlpha
+    };
+  }
+
   public analyticalTailArea(): number {
+    if (this.isLinearTailLimit) {
+      return 0.5 * (1 - this.splicePoint * this.splicePoint);
+    }
     const remainingPop = 1 - this.splicePoint;
     const remainingIncome = 1 - this.lSplice;
     const paretoAreaFactor = (this.tailAlpha * remainingIncome) / (2 * this.tailAlpha - 1);
@@ -140,12 +205,16 @@ export class HybridLorenzCurve extends LorenzModel {
   }
 
   // Solve (1 - L*) / (1 - p*) * (1 - 1/alpha) = L'(p*) for alpha, clamping if L'(p*) >= secant slope
-  private computeAnalyticalAlpha(pStar: number, lStar: number, dStar: number): number {
+  private computeAnalyticalAlpha(
+    pStar: number,
+    lStar: number,
+    dStar: number
+  ): { alpha: number; usedFallback: boolean } {
     const remainingPop = 1 - pStar;
     const remainingIncome = 1 - lStar;
 
     if (remainingIncome <= 0) {
-      return 2.0;
+      return { alpha: 2.0, usedFallback: true };
     }
 
     const tailSecantSlope = remainingIncome / remainingPop;
@@ -154,10 +223,13 @@ export class HybridLorenzCurve extends LorenzModel {
     if (alphaDenominator <= 1e-7 || dStar >= tailSecantSlope) {
       const clampedDerivative = 0.92 * tailSecantSlope;
       const safeDenominator = remainingIncome - remainingPop * clampedDerivative;
-      return Math.max(1.05, remainingIncome / safeDenominator);
+      return { alpha: Math.max(1.05, remainingIncome / safeDenominator), usedFallback: true };
     }
 
     const calibratedAlpha = remainingIncome / alphaDenominator;
-    return Math.max(1.05, calibratedAlpha);
+    return {
+      alpha: Math.max(1.05, calibratedAlpha),
+      usedFallback: calibratedAlpha < 1.05
+    };
   }
 }

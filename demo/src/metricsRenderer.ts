@@ -1,6 +1,7 @@
 import {
   HybridLorenzCurve,
   GeneralizedParetoLorenzCurve,
+  PchipLorenzCurve,
   InequalityMetrics,
   ModelEvaluationRecord,
   LeaveOneOutCVRecord
@@ -88,6 +89,32 @@ function collectValidationEntries(
     });
   }
 
+  if (state.validation.isValid && state.paramValidation.isValid && state.currentModel) {
+    const bodyModel =
+      state.currentModel instanceof HybridLorenzCurve
+        ? state.currentModel.getBodyModel()
+        : state.currentModel;
+    if (bodyModel instanceof PchipLorenzCurve && !bodyModel.getConvexityCertificate().isConvex) {
+      entries.push({
+        label: "Notice:",
+        message:
+          "Some entered group shares have decreasing slopes, so exact convexity cannot be guaranteed and poverty estimates are approximate.",
+        isError: false
+      });
+    }
+    if (state.currentModel instanceof HybridLorenzCurve) {
+      const diag = state.currentModel.getContinuityDiagnostic();
+      if (!diag.isC1Continuous) {
+        entries.push({
+          label: "Notice:",
+          message:
+            "The top-earner tail used a safe fallback slope at p*, which introduces a small derivative bend where the two pieces meet.",
+          isError: false
+        });
+      }
+    }
+  }
+
   return entries;
 }
 
@@ -173,7 +200,8 @@ export function renderMacroMetrics(
   }
   if (el.outAlpha) {
     if (state.modelType === "hybrid" && state.currentModel instanceof HybridLorenzCurve) {
-      el.outAlpha.textContent = state.currentModel.getTailAlpha().toFixed(2);
+      const alpha = state.currentModel.getTailAlpha();
+      el.outAlpha.textContent = Number.isFinite(alpha) ? alpha.toFixed(2) : "∞ (equality)";
     } else if (
       state.modelType === "gpc" &&
       state.currentModel instanceof GeneralizedParetoLorenzCurve

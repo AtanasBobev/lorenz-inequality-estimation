@@ -191,6 +191,43 @@ describe("HybridLorenzCurve", () => {
     };
     const clampedHybrid = new HybridLorenzCurve(steepMidDataset, { splicePoint: 0.8 });
     expect(clampedHybrid.getTailAlpha()).toBeGreaterThan(1.05);
+    const clampedDiag = clampedHybrid.getContinuityDiagnostic();
+    expect(clampedDiag.usedFallbackCalibration).toBe(true);
+    expect(clampedDiag.isC1Continuous).toBe(false);
+    expect(clampedDiag.isLinearTailLimit).toBe(false);
+    expect(clampedDiag.explicitTailAlpha).toBe(false);
+    expect(clampedDiag.derivativeJump).toBeGreaterThan(1e-4);
+
+    // Exact equality / linear-tail limit returns exact diagonal and zero Gini
+    const equalityDataset: QuantileDataset = {
+      meanIncome: 10000,
+      points: [
+        { populationShare: 0.0, incomeShare: 0.0 },
+        { populationShare: 0.5, incomeShare: 0.5 },
+        { populationShare: 1.0, incomeShare: 1.0 }
+      ]
+    };
+    const equalityHybrid = new HybridLorenzCurve(equalityDataset, { splicePoint: 0.8 });
+    expect(equalityHybrid.getTailAlpha()).toBe(Number.POSITIVE_INFINITY);
+    expect(equalityHybrid.evaluate(0.9)).toBeCloseTo(0.9, 12);
+    expect(equalityHybrid.derivative(0.9)).toBeCloseTo(1, 12);
+    expect(equalityHybrid.secondDerivative(0.9)).toBe(0);
+    expect(equalityHybrid.analyticalGini()).toBeCloseTo(0, 12);
+    const eqDiag = equalityHybrid.getContinuityDiagnostic();
+    expect(eqDiag.isLinearTailLimit).toBe(true);
+    expect(eqDiag.isC1Continuous).toBe(true);
+    expect(eqDiag.usedFallbackCalibration).toBe(false);
+
+    // Explicit tailAlpha sets explicitTailAlpha diagnostic flag
+    const explicitDiag = explicitHybrid.getContinuityDiagnostic();
+    expect(explicitDiag.explicitTailAlpha).toBe(true);
+    expect(explicitDiag.usedFallbackCalibration).toBe(false);
+
+    // Normal C1 hybrid calibration reports continuous join
+    const normalHybrid = new HybridLorenzCurve(decileDataset, { splicePoint: 0.8 });
+    const normalDiag = normalHybrid.getContinuityDiagnostic();
+    expect(normalDiag.isC1Continuous).toBe(true);
+    expect(normalDiag.usedFallbackCalibration).toBe(false);
   });
 });
 

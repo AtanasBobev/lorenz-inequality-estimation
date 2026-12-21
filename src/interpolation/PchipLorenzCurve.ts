@@ -5,8 +5,14 @@ export interface PchipOptions {
   readonly enforceConvexity?: boolean;
 }
 
+export interface ConvexityCertificate {
+  readonly isConvex: boolean;
+  readonly minSecondDerivative: number;
+  readonly nonConvexSegments: readonly number[];
+  readonly wasRepaired: boolean;
+}
+
 // Shape-preserving cubic Hermite spline (Fritsch-Carlson) with iterative convexity cone projection
-// TODO: Experiment with quadratic programming (QP) slope projection to minimize L2 slope perturbation
 export class PchipLorenzCurve extends LorenzModel {
   private readonly knotSlopes: number[];
   private readonly aCoeffs: number[];
@@ -171,5 +177,31 @@ export class PchipLorenzCurve extends LorenzModel {
 
   public wasRepaired(): boolean {
     return this.wasConvexityRepaired;
+  }
+
+  // Exact analytic convexity check across every cubic segment (second derivative is linear per segment)
+  public getConvexityCertificate(tolerance: number = 1e-9): ConvexityCertificate {
+    const nonConvexSegments: number[] = [];
+    let minSecondDerivative = Number.POSITIVE_INFINITY;
+
+    for (let i = 0; i < this.cCoeffs.length; i++) {
+      const h = this.points[i + 1].populationShare - this.points[i].populationShare;
+      const d2Left = 2 * this.cCoeffs[i];
+      const d2Right = 2 * this.cCoeffs[i] + 6 * this.dCoeffs[i] * h;
+      const segMin = Math.min(d2Left, d2Right);
+      if (segMin < minSecondDerivative) {
+        minSecondDerivative = segMin;
+      }
+      if (segMin < -tolerance) {
+        nonConvexSegments.push(i);
+      }
+    }
+
+    return {
+      isConvex: nonConvexSegments.length === 0,
+      minSecondDerivative,
+      nonConvexSegments,
+      wasRepaired: this.wasConvexityRepaired
+    };
   }
 }

@@ -167,6 +167,16 @@ describe("CubicSplineLorenzCurve and PchipLorenzCurve", () => {
       const repairedPchip = new PchipLorenzCurve(kinkDataset);
       expect(repairedPchip.wasRepaired()).toBe(true);
       expect(repairedPchip.getKnotSlopes().length).toBe(5);
+      const kinkCert = repairedPchip.getConvexityCertificate();
+      expect(kinkCert.isConvex).toBe(false);
+      expect(kinkCert.wasRepaired).toBe(true);
+      expect(kinkCert.nonConvexSegments.length).toBeGreaterThan(0);
+      expect(kinkCert.minSecondDerivative).toBeLessThan(0);
+
+      const convexCert = pchip.getConvexityCertificate();
+      expect(convexCert.isConvex).toBe(true);
+      expect(convexCert.nonConvexSegments).toEqual([]);
+      expect(convexCert.minSecondDerivative).toBeGreaterThanOrEqual(-1e-9);
 
       const unrepairedPchip = new PchipLorenzCurve(kinkDataset, { enforceConvexity: false });
       expect(unrepairedPchip.wasRepaired()).toBe(false);

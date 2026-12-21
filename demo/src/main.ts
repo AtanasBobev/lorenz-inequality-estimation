@@ -88,6 +88,7 @@ function recompute(): void {
     state.currentGastwirth = result.metrics.gastwirthCertificate;
     state.currentHeadcount = result.metrics.povertyHeadcount ?? 0;
 
+    updateAlerts(el, state);
     renderMacroMetrics(el, state, result.metrics);
     renderInterpretation(el.outInterpretation, state, result.metrics);
 
