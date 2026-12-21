@@ -68,7 +68,7 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
 
   // Marginal income derivative curve
   if (state.currentModel && state.validation.isValid) {
-    ctx.strokeStyle = "#111827";
+    ctx.strokeStyle = "#246b60";
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     const steps = 180;
@@ -84,7 +84,8 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
   }
 
   // Normalized Poverty Threshold horizontal line
-  const meanInc = state.dataset.meanIncome || 10000;
+  if (!state.currentModel || !state.paramValidation.isValid || !state.validation.isValid) return;
+  const meanInc = state.dataset.meanIncome;
   const normThreshold = state.povertyLine / meanInc;
   const yZ = toY(normThreshold);
 

@@ -37,13 +37,15 @@
   function recompute() {
     state.validation = validateQuantilePoints(state.dataset.points);
     state.paramValidation = validateEconomicParameters(
-      state.dataset.meanIncome || 1e4,
+      state.dataset.meanIncome,
       state.povertyLine,
       state.splicingThreshold
     );
     updateAlerts(el, state);
     updateModelDescription(el, state);
     if (!state.validation.isValid || !state.paramValidation.isValid) {
+      state.currentModel = null;
+      clearResults();
       renderValidationErrorBadge(el, state);
       renderLorenzChart(el.canvasLorenz, state);
       renderDerivativeChart(el.canvasDerivative, state);
@@ -59,15 +61,47 @@
         const msResult = evaluateModelSelection(state);
         renderModelSelectionTable(el, msResult.comparison);
       } catch (msErr) {
+        el.modelSelectionTableBody?.replaceChildren();
+        if (el.badgeBestModel) {
+          el.badgeBestModel.textContent = msErr instanceof Error ? msErr.message : "Comparison unavailable";
+        }
         console.warn("Model selection evaluation warning:", msErr);
       }
       renderLorenzChart(el.canvasLorenz, state);
       renderDerivativeChart(el.canvasDerivative, state);
     } catch (err) {
+      state.currentModel = null;
+      clearResults();
+      renderLorenzChart(el.canvasLorenz, state);
+      renderDerivativeChart(el.canvasDerivative, state);
       console.error("Recompute error:", err);
       const errMsg = err instanceof Error ? err.message : "Solver Error";
       setStatusBadge(el.badgeStatus, "error", errMsg, errMsg);
     }
+  }
+  function clearResults() {
+    for (const output of [
+      el.outGini,
+      el.outGastwirth,
+      el.outPalma,
+      el.outSen,
+      el.outHeadcount,
+      el.outAlpha,
+      el.outBenchmarkGini,
+      el.outErrorGini,
+      el.outTop1AndElasticity,
+      el.outTop10And01
+    ]) {
+      if (output) output.textContent = "\u2014";
+    }
+    el.modelSelectionTableBody?.replaceChildren();
+    if (el.badgeBestModel) el.badgeBestModel.textContent = "Comparison unavailable";
+  }
+  function clearBenchmark() {
+    state.benchmarkGini = null;
+    state.benchmarkLabel = null;
+    state.benchmarkType = null;
+    clearOptimalKnotBadge();
   }
   function updateTable() {
     renderTable(
@@ -75,12 +109,14 @@
       state.dataset.points,
       state.validation,
       (index, field, val) => {
+        clearBenchmark();
         if (field === "p") state.dataset.points[index].populationShare = val;
         if (field === "L") state.dataset.points[index].incomeShare = val;
         recompute();
       },
       (index) => {
         if (index > 0 && index < state.dataset.points.length - 1) {
+          clearBenchmark();
           state.dataset.points.splice(index, 1);
           updateTable();
           recompute();
@@ -148,7 +184,8 @@
     updateTable,
     syncSplicingThreshold,
     applyPreset,
-    clearOptimalKnotBadge
+    clearOptimalKnotBadge,
+    clearBenchmark
   });
   if (el.selectPreset && el.selectPreset.value) {
     applyPreset(el.selectPreset.value);

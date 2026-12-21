@@ -6,25 +6,46 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <title>Lorenz Inequality Estimation Engine</title>
+    <meta
+      name="description"
+      content="A research workspace for reconstructing Lorenz curves and exploring inequality from grouped income data."
+    />
+    <title>Lorenz — Inequality Research Workspace</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <nav class="navbar">
+    <a class="skip-link" href="#workspace">Skip to workspace</a>
+    <header class="navbar">
       <div class="container-fluid d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-2">
-          <h1 class="navbar-brand">Lorenz Inequality Engine</h1>
+          <span class="navbar-brand">Lorenz<span class="brand-period">.</span></span>
+          <span class="navbar-subtitle">Inequality research workspace</span>
         </div>
         <div class="d-flex align-items-center gap-2">
-          <span class="text-muted" style="font-size: 0.8rem">Status:</span>
           <span id="badgeStatus" class="badge badge-dark" role="status" aria-live="polite"
             >Ready</span
           >
+          <a
+            class="paper-link"
+            href="https://github.com/AtanasBobev/lorenz-inequality-estimation/blob/main/docs/Senior_Project_Cumulative_Draft.docx"
+            >Read the paper ↗</a
+          >
         </div>
       </div>
-    </nav>
+    </header>
 
-    <div class="container-fluid app-layout">
+    <main id="workspace" class="container-fluid app-layout">
+      <section class="workspace-intro" aria-labelledby="workspace-title">
+        <div>
+          <p class="eyebrow">Grouped data · Continuous estimates</p>
+          <h1 id="workspace-title">Income inequality, reconstructed.</h1>
+          <p class="intro-description">
+            Reconstruct the income distribution, examine its upper tail, and explore what grouped
+            observations can—and cannot—tell us about inequality.
+          </p>
+        </div>
+        <p class="workspace-note">Computed on your device.<br />No data leaves this workspace.</p>
+      </section>
       <div
         id="alertContainer"
         class="alert alert-dark mb-3"
@@ -44,18 +65,20 @@
         <div class="col-left">
           <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center">
-              <span>Quantile Data Ingestion</span>
+              <h2><span class="section-number">01</span> Observations</h2>
               <button
                 id="btnTogglePaste"
+                aria-controls="boxPasteArea"
+                aria-expanded="false"
                 class="btn btn-sm btn-outline-secondary"
                 style="font-size: 0.75rem; padding: 0.25rem 0.65rem"
               >
-                Paste Raw Text
+                Paste data
               </button>
             </div>
             <div class="card-body">
               <div class="mb-3">
-                <label for="selectPreset" class="form-label">Benchmark Dataset</label>
+                <label for="selectPreset" class="form-label">Dataset</label>
                 <select id="selectPreset" class="form-select">
                   <option value="bg_nsi_2022">Bulgarian NSI 2022 (Deciles, EUR)</option>
                   <option value="bg_nsi_quintiles">Bulgarian NSI 2022 (Quintiles, EUR)</option>
@@ -97,7 +120,7 @@
 
               <div class="mb-2">
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                  <label class="form-label mb-0">Discrete Quantile Knots</label>
+                  <span class="form-label mb-0">Cumulative shares</span>
                   <span class="text-muted" style="font-size: 0.75rem"
                     >Anchors (0,0) and (1,1) locked</span
                   >
@@ -119,7 +142,7 @@
 
               <div class="d-flex justify-content-between align-items-center mt-2">
                 <button id="btnAddRow" class="btn btn-sm btn-outline-dark">
-                  + Add Interpolation Knot
+                  + Add observation
                 </button>
               </div>
             </div>
@@ -127,11 +150,11 @@
 
           <div class="card mb-3">
             <div class="card-header">
-              <span>Estimation & Macroeconomic Parameters</span>
+              <h2><span class="section-number">02</span> Model &amp; assumptions</h2>
             </div>
             <div class="card-body">
               <div class="mb-3">
-                <label for="selectModelType" class="form-label">Interpolation Framework</label>
+                <label for="selectModelType" class="form-label">Reconstruction method</label>
                 <select id="selectModelType" class="form-select">
                   <option value="hybrid">Proposed Hybrid (PCHIP + Pareto Tail)</option>
                   <option value="pchip">Monotone PCHIP Spline (Cone Projected)</option>
@@ -247,60 +270,64 @@
         </div>
 
         <div class="col-right">
-          <div class="card mb-3">
+          <div class="card mb-3 results-card">
             <div class="card-header d-flex justify-content-between align-items-center">
-              <span>Reconstructed Macroeconomic Indicators</span>
+              <h2>Estimates at a glance</h2>
               <span class="badge badge-secondary" style="font-size: 0.7rem"
-                >Simpson Quadrature (N=200)</span
+                >Simpson · 200 intervals</span
               >
             </div>
             <div class="card-body p-0">
-              <div class="table-responsive">
-                <table class="table table-sm table-bordered mb-0 summary-table">
-                  <tbody>
-                    <tr>
-                      <td class="metric-label">Gini Index (G)</td>
-                      <td class="metric-value" id="outGini">—</td>
-                      <td class="metric-label">Gastwirth Interval [G_L, Ĝ_U]</td>
-                      <td class="metric-value" id="outGastwirth">—</td>
-                    </tr>
-                    <tr>
-                      <td class="metric-label">Palma Ratio (Top 10% / Bottom 40%)</td>
-                      <td class="metric-value" id="outPalma">—</td>
-                      <td class="metric-label">Sen Social Welfare W = μ(1 - G)</td>
-                      <td class="metric-value" id="outSen">—</td>
-                    </tr>
-                    <tr>
-                      <td class="metric-label">Poverty Headcount (H)</td>
-                      <td class="metric-value" id="outHeadcount">—</td>
-                      <td class="metric-label">Pareto Tail Exponent (α)</td>
-                      <td class="metric-value" id="outAlpha">—</td>
-                    </tr>
-                    <tr>
-                      <td class="metric-label" id="labelBenchmarkGini">
-                        Benchmark Gini (Ground Truth)
-                      </td>
-                      <td class="metric-value" id="outBenchmarkGini">—</td>
-                      <td class="metric-label" id="labelErrorGini">Reconstruction Error (|ΔG|)</td>
-                      <td class="metric-value" id="outErrorGini">—</td>
-                    </tr>
-                    <tr>
-                      <td class="metric-label">Top 1% Share / Elasticity (ε_z)</td>
-                      <td class="metric-value" id="outTop1AndElasticity">—</td>
-                      <td class="metric-label">Top 10% / Top 0.1% Income</td>
-                      <td class="metric-value" id="outTop10And01">—</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+              <dl class="metrics-grid">
+                <div class="metric-primary">
+                  <dt>Gini index</dt>
+                  <dd id="outGini">—</dd>
+                </div>
+                <div class="metric-primary">
+                  <dt>Poverty headcount</dt>
+                  <dd id="outHeadcount">—</dd>
+                </div>
+                <div>
+                  <dt>Approximate interval [G_L, Ĝ_U]</dt>
+                  <dd id="outGastwirth">—</dd>
+                </div>
+                <div>
+                  <dt>Palma · Top 10% / Bottom 40%</dt>
+                  <dd id="outPalma">—</dd>
+                </div>
+                <div>
+                  <dt>Sen welfare · μ(1 − G)</dt>
+                  <dd id="outSen">—</dd>
+                </div>
+                <div>
+                  <dt>Pareto exponent · α</dt>
+                  <dd id="outAlpha">—</dd>
+                </div>
+                <div>
+                  <dt id="labelBenchmarkGini">Reference Gini</dt>
+                  <dd id="outBenchmarkGini">—</dd>
+                </div>
+                <div>
+                  <dt id="labelErrorGini">Difference from reference</dt>
+                  <dd id="outErrorGini">—</dd>
+                </div>
+                <div>
+                  <dt>Top 1% share / Elasticity ε_z</dt>
+                  <dd id="outTop1AndElasticity">—</dd>
+                </div>
+                <div>
+                  <dt>Top 10% / Top 0.1% share</dt>
+                  <dd id="outTop10And01">—</dd>
+                </div>
+              </dl>
             </div>
           </div>
 
-          <div class="card mb-3">
+          <div class="card mb-3 comparison-card">
             <div class="card-header d-flex justify-content-between align-items-center">
-              <span>In-Sample Information Criteria & Model Selection</span>
+              <h2>Model diagnostics</h2>
               <span class="badge badge-secondary" style="font-size: 0.7rem"
-                >Akaike (AICc) / Schwarz (BIC)</span
+                >Exploratory · In-sample AICc</span
               >
             </div>
             <div class="card-body p-0">
@@ -334,7 +361,7 @@
                       </th>
                       <th
                         class="text-end"
-                        title="Akaike Model Weight (probability of being the best model given the data)"
+                        title="Relative in-sample Akaike weight, not a calibrated probability of model correctness"
                       >
                         Akaike Wt (wᵢ)
                       </th>
@@ -351,21 +378,20 @@
                 style="font-size: 0.73rem; gap: 0.5rem"
               >
                 <span
-                  >AICc penalizes knot parameterization (lower is better). On coarse deciles both
-                  models interpolate knots (0.00‱ RMSE), but the Hybrid Pareto tail captures
-                  upper-tail concentration, reducing quintile Gini MAE by 7.8× over spline-only
-                  fits.</span
+                  >These methods interpolate the observed knots. Near-zero residuals and assumed
+                  parameter counts make in-sample AICc exploratory, not evidence of out-of-sample
+                  accuracy. Auto-selection is a heuristic.</span
                 >
                 <span id="badgeBestModel" class="badge badge-dark">Lowest In-Sample AICc: —</span>
               </div>
             </div>
           </div>
 
-          <div class="card mb-3">
+          <div class="card mb-3 lorenz-card">
             <div class="card-header d-flex justify-content-between align-items-center">
-              <span>Lorenz Curve & Gastwirth Bounding Envelope</span>
+              <h2>The income distribution</h2>
               <span class="badge badge-secondary" style="font-size: 0.7rem"
-                >Cumulative Income Distribution</span
+                >Lorenz curve · L(p)</span
               >
             </div>
             <div class="card-body">
@@ -373,7 +399,7 @@
                 <canvas
                   id="canvasLorenz"
                   role="img"
-                  aria-label="Reconstructed continuous Lorenz curve with empirical quantile knots and Gastwirth bounding envelope"
+                  aria-label="Reconstructed Lorenz curve, observed grouped-data chords, equality line, splice point and poverty headcount"
                 ></canvas>
               </div>
               <div class="legend-bar mt-2">
@@ -381,7 +407,7 @@
                   <span class="legend-icon line-lorenz"></span> Lorenz Curve L(p)
                 </div>
                 <div class="legend-item">
-                  <span class="legend-icon area-gastwirth"></span> Gastwirth Envelope
+                  <span class="legend-icon line-chords"></span> Grouped-data chords
                 </div>
                 <div class="legend-item">
                   <span class="legend-icon line-equality"></span> Line of Equality (p=L)
@@ -399,12 +425,10 @@
             </div>
           </div>
 
-          <div class="card mb-3">
+          <div class="card mb-3 derivative-card">
             <div class="card-header d-flex justify-content-between align-items-center">
-              <span>Normalized Marginal Income Gradient y(p) / μ = L'(p)</span>
-              <span class="badge badge-secondary" style="font-size: 0.7rem"
-                >1D Hybrid Root Inversion</span
-              >
+              <h2>Marginal income &amp; poverty</h2>
+              <span class="badge badge-secondary" style="font-size: 0.7rem">y(p) / μ = L′(p)</span>
             </div>
             <div class="card-body">
               <div class="canvas-wrapper deriv-canvas-wrap">
@@ -425,11 +449,25 @@
                   <span class="legend-icon mark-root"></span> Solved Headcount Root H
                 </div>
               </div>
+              <p class="chart-note">
+                Vertical scale capped at 3.5; the extreme upper tail is truncated for readability.
+              </p>
             </div>
           </div>
         </div>
       </div>
-    </div>
+      <footer class="methods-note">
+        <h2>Reading these estimates</h2>
+        <p>
+          The chord-based Gini lower bound is exact for admissible convex Lorenz curves; the
+          secant-based upper endpoint is approximate. Interval membership is an internal consistency
+          check, not a confidence interval or a guarantee about the true Gini. Tail shares and
+          poverty estimates depend on the selected model. Convexity repair is best-effort and cannot
+          make inconsistent observed secants convex. Pareto fallback calibration or a manually
+          supplied exponent can break derivative continuity at the join.
+        </p>
+      </footer>
+    </main>
 
     <script src="./app/01-lorenz-model.js"></script>
     <script src="./app/02-inequality-engine.js"></script>

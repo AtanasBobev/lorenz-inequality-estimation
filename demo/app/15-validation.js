@@ -126,10 +126,8 @@ function autoRepairQuantiles(points) {
   let prevP = 0;
   let prevL = 0;
   for (const pt of interior) {
-    let p = pt.populationShare;
-    if (p <= prevP) {
-      p = Math.min(0.98, prevP + 0.02);
-    }
+    const p = pt.populationShare;
+    if (p <= prevP) continue;
     const L = Math.min(p, Math.max(prevL, pt.incomeShare));
     cleaned.push({ populationShare: p, incomeShare: L });
     prevP = p;

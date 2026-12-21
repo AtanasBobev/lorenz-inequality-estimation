@@ -1,6 +1,6 @@
 # Lorenz Inequality Estimation
 
-<img width="1918" height="911" alt="image" src="https://github.com/user-attachments/assets/2a4cc715-0297-431f-a42c-39c727e4f010" />
+![Lorenz research workspace](assets/demo_screenshot.png)
 
 Senior Project at American University in Bulgaria, Department of Computer Science
 
@@ -11,10 +11,10 @@ The numerical algorithms (Thomas tridiagonal solver, Fritsch-Carlson PCHIP splin
 ## What It Does
 
 - Fits a shape-preserving PCHIP spline across the interior brackets so the curve stays monotone ($L'(p) \ge 0$) and passes through every input knot.
-- Runs an iterative slope-projection loop to enforce convexity ($L''(p) \ge 0$), preventing Runge oscillations and keeping marginal incomes non-decreasing (empirical convergence in 1–3 sweeps, hard cap 5).
-- Splices a Pareto Type I upper tail onto the spline at a threshold $p^_$, matching both $L(p^_)$ and $L'(p^*)$ in closed form without an iterative optimizer.
-- Computes the exact chord lower bound $G_L$ and secant-approximated upper bound $\hat{G}_U$ ($[G_L, \hat{G}_U]$) to verify that the reconstructed Gini estimate $G_{\mathrm{est}}$ stays enclosed inside its discrete interval.
-- Runs entirely in the browser (`demo/app.js`, 112.7 kB) or Node.js (ES2022) with zero runtime packages, averaging 0.0042 ms (`k = 10`) to 0.0128 ms (`k = 100`) in Node.js 22 and 0.0087 ms to 0.0178 ms in Edge Chromium V8.
+- Applies a bounded, best-effort slope-projection loop for convexity ($L''(p) \ge 0$). It cannot guarantee convexity for arbitrary input knots, especially when adjacent observed secants decrease.
+- Splices a Pareto Type I upper tail at $p^_$, matching $L(p^_)$ and, when calibration is admissible and unclamped, $L'(p^*)$ in closed form. Fallback calibration or an explicit exponent can break derivative continuity.
+- Computes the exact chord lower bound $G_L$ for admissible convex Lorenz curves and a secant-approximated upper endpoint $\hat{G}_U$. Membership in $[G_L, \hat{G}_U]$ checks the reconstructed estimate, not external ground truth or a statistical confidence interval.
+- Runs entirely in the browser (`demo/app/` scripts) or Node.js (ES2022) with zero runtime packages. Latency depends on hardware, runtime, dataset and pipeline; rerun `npm run benchmark` for the current revision rather than treating the paper's measurements as current guarantees.
 
 ## Requirements
 
@@ -48,11 +48,21 @@ npm run build
 npm run typecheck
 ```
 
-Bundle the browser demo (`demo/app.js`):
+Bundle the browser demo (`demo/app/`):
 
 ```bash
 npm run build:demo
 ```
+
+The build regenerates the tracked `demo/app/` scripts and their tags in `demo/index.html`.
+Preview the workspace with a static server from the repository root, for example:
+
+```bash
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+Open `http://127.0.0.1:8080/demo/`. Inputs are processed locally; no analytics,
+external fonts, or data-upload services are used.
 
 Run the 10,000-iteration latency and empirical benchmarks:
 
@@ -195,6 +205,43 @@ npm run test:coverage
 npm run build
 npm run build:demo
 ```
+
+## Conference-readiness review
+
+The implementation broadly follows the paper in
+[`docs/Senior_Project_Cumulative_Draft.docx`](docs/Senior_Project_Cumulative_Draft.docx):
+PCHIP reconstruction, bounded slope repair, analytical Pareto calibration, numerical
+integration, poverty inversion and an approximate enclosure diagnostic. Its strengths
+are the dependency-free numerical core, small explicit interfaces, synthetic ground-truth
+distributions and executable empirical benchmarks. These do not establish every
+mathematical claim made in the paper.
+
+### Defects corrected in this revision
+
+| Area                      | Defect and correction                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Input contract            | The core accepted `NaN`, infinite means and invalid share coordinates. It now rejects non-finite, out-of-range and above-diagonal coordinates, and snapshots/freezes the dataset so caller mutation cannot invalidate cached coefficients.                                                                                                            |
+| PCHIP                     | Two-anchor data could bend away from equality. Two-point interpolation is now linear; nonuniform brackets use interval-weighted harmonic tangents and one-sided endpoint estimates.                                                                                                                                                                   |
+| Quadrature                | Infinite step counts could fail to terminate, and fractional/`NaN` counts could produce invalid results. Both integrators now require safe integer counts and finite limits.                                                                                                                                                                          |
+| Model diagnostics         | All-infinite AICc comparisons yielded `NaN` weights; a search could report a default knot with an infinite score. These cases now fail explicitly. Evidence ratios are now relative to the best candidate, not inverse normalized weights.                                                                                                            |
+| Interval reporting        | Half the interval width was reported as the maximum error of an arbitrary estimate. `maxError` now measures the greatest distance from the estimate to an approximate endpoint; it is still not a guaranteed error against ground truth.                                                                                                              |
+| Browser state             | Invalid/blank inputs left old metrics visible; edits retained official/synthetic benchmark comparisons; repeated insertion produced duplicate knots; repair could reverse crowded population shares. Results are now cleared, edited data loses benchmark attribution, insertion uses the actual final bracket, and repair deduplicates observations. |
+| Interpretation and design | The chart incorrectly shaded the region between equality and grouped chords as a Gastwirth envelope. It now draws only the observed chords. The workspace uses restrained typography, a paper/teal palette, accessible input labels, responsive layouts and explicit methodological caveats.                                                          |
+
+### Remaining priorities before submission
+
+| Priority                             | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                    | Recommended action                                                                                                                                                                                                                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| High — continuity is conditional     | `HybridLorenzCurve.computeAnalyticalAlpha` substitutes a slope at or above the final secant and clamps alpha to at least 1.05. On equality data `(0,0), (0.5,0.5), (1,1)` with `p*=0.8`, the hybrid has alpha 12.5, left derivative 1 and right derivative approximately 0.92; its analytical Gini is approximately 0.001667 instead of 0.                                                                                  | Handle the linear-tail limit explicitly and reject/report inadmissible joins instead of claiming unconditional C¹ matching. An explicitly supplied `tailAlpha` also needs a continuity diagnostic.                                                                                              |
+| High — repair is not a guarantee     | `PchipLorenzCurve.repairConvexity` stops after five passes without checking a final certificate. For knots `(0,0), (0.2,0), (0.5,0.35), (0.8,0.4), (1,1)`, repair leaves negative curvature. A convex interpolant cannot pass through decreasing observed secants.                                                                                                                                                          | Report exact segment-end curvature checks; reject nonconvex data or explicitly offer a constrained fit that changes observations. Do not apply monotone-income poverty inversion as a guaranteed method to nonconvex reconstructions.                                                           |
+| High — bounds are approximate        | `InequalityEngine.certifyGastwirthBounds` uses `1.5 * finalSecant` as a terminal slope proxy. `isCertified` only tests the estimate against that approximate interval, which need not contain an unbounded-tail distribution's true Gini.                                                                                                                                                                                   | Keep the current approximation labeled as such; either implement a justified sharp upper bound or soften the paper's “all Gini values validated” claim. Do not call this a confidence interval.                                                                                                 |
+| High — empirical provenance          | `censusDatasets.ts` embeds values and agency descriptions but not source-table identifiers, retrieval dates, transformation scripts, income-unit conventions or equivalization mappings. The US poverty threshold is for a four-person family while its mean is household income. Eurostat's reference Gini 0.296 is below the embedded table's chord lower bound 0.3214; the paper itself notes comparability limitations. | Archive exact source tables, document conversions and aggregation, and align income concepts/populations before treating agency differences as estimation error. Current labels are references, not verified ground truth.                                                                      |
+| Medium — model selection assumptions | `demo/src/engineBridge.ts` assigns two parameters to PCHIP/cubic and three to the hybrid. `ModelSelectionEvaluator` scores interpolated training knots, includes fixed anchors and floors RSS at `1e-14`; these choices make apparent support largely depend on assumed complexity and the floor.                                                                                                                           | Define effective degrees of freedom and compare held-out knots or synthetic truth. Until then, treat AICc weights and auto-selection as exploratory heuristics, not probabilities of model correctness.                                                                                         |
+| Medium — reproducibility and tooling | The existing lockfile audit reports 21 development-dependency advisories (5 critical, 1 high, 15 moderate); no runtime dependencies are shipped. The coverage configuration covers `src/`, not browser controllers, so “100% coverage” is not full-application coverage. The paper's test counts, screenshot, bundle description and timings describe an earlier revision.                                                  | Upgrade the development toolchain in a dedicated compatibility change, add persistent browser workflow tests, archive benchmark outputs with commit/runtime/hardware details, and refresh manuscript tables/screenshots after numerical changes. Coverage does not prove numerical correctness. |
+
+The manuscript and authorship declaration are not edited here. Review them before
+submission to reflect the current implementation, remaining limitations and any
+assistance used in preparing the software.
 
 ## Academic Context
 

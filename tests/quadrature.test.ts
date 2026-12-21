@@ -87,5 +87,12 @@ describe("Numerical Quadrature Integrators", () => {
     expect(() => trapezoid.integrate(quadModel, 1, 0, 100)).toThrow();
     expect(() => simpson.integrate(quadModel, 0, 1, 1)).toThrow();
     expect(() => trapezoid.integrate(quadModel, 0, 1, 0)).toThrow();
+    for (const integrator of [simpson, trapezoid]) {
+      for (const count of [NaN, Infinity, 2.5]) {
+        expect(() => integrator.integrate(quadModel, 0, 1, count)).toThrow();
+      }
+      expect(() => integrator.integrate(quadModel, NaN, 1, 100)).toThrow();
+      expect(() => integrator.integrate(quadModel, 0, Infinity, 100)).toThrow();
+    }
   });
 });

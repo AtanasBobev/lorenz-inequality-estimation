@@ -53,7 +53,7 @@ function renderDerivativeChart(canvas, state2) {
   ctx.fillText("y(p) / \u03BC", 0, 0);
   ctx.restore();
   if (state2.currentModel && state2.validation.isValid) {
-    ctx.strokeStyle = "#111827";
+    ctx.strokeStyle = "#246b60";
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     const steps = 180;
@@ -67,7 +67,8 @@ function renderDerivativeChart(canvas, state2) {
     }
     ctx.stroke();
   }
-  const meanInc = state2.dataset.meanIncome || 1e4;
+  if (!state2.currentModel || !state2.paramValidation.isValid || !state2.validation.isValid) return;
+  const meanInc = state2.dataset.meanIncome;
   const normThreshold = state2.povertyLine / meanInc;
   const yZ = toY(normThreshold);
   ctx.strokeStyle = "#6c757d";
@@ -132,13 +133,13 @@ function renderTable(tableBody, points, validation, onUpdate, onDelete) {
     tr.innerHTML = `
     <td class="text-muted text-center py-1" style="width: 32px; font-size: 0.75rem;">${index + 1}</td>
     <td class="py-1">
-      ${isFirst || isLast ? lockBadge : `<input type="number" step="0.01" min="0" max="1" class="${pClass}" value="${pt.populationShare.toFixed(3)}" data-idx="${index}" data-field="p">`}
+      ${isFirst || isLast ? lockBadge : `<input aria-label="Population share, observation ${index + 1}" type="number" step="0.001" min="0" max="1" class="${pClass}" value="${pt.populationShare}" data-idx="${index}" data-field="p">`}
     </td>
     <td class="py-1">
-      ${isFirst || isLast ? lockBadge : `<input type="number" step="0.001" min="0" max="1" class="${lClass}" value="${pt.incomeShare.toFixed(4)}" data-idx="${index}" data-field="L">`}
+      ${isFirst || isLast ? lockBadge : `<input aria-label="Income share, observation ${index + 1}" type="number" step="0.001" min="0" max="1" class="${lClass}" value="${pt.incomeShare}" data-idx="${index}" data-field="L">`}
     </td>
     <td class="text-center py-1" style="width: 46px;">
-      ${isFirst || isLast ? `<span class="badge badge-secondary badge-na" title="Anchor boundary fixed">N/A</span>` : `<button class="btn btn-sm btn-outline-secondary py-0 px-1" data-delete="${index}" title="Remove knot" style="line-height: 1.2;">&times;</button>`}
+      ${isFirst || isLast ? `<span class="badge badge-secondary badge-na" title="Anchor boundary fixed">N/A</span>` : `<button aria-label="Remove observation ${index + 1}" class="btn btn-sm btn-outline-secondary py-0 px-1" data-delete="${index}" title="Remove knot" style="line-height: 1.2;">&times;</button>`}
     </td>
   `;
     tableBody.appendChild(tr);
@@ -148,7 +149,7 @@ function renderTable(tableBody, points, validation, onUpdate, onDelete) {
     const idx = parseInt(target.getAttribute("data-idx") || "-1", 10);
     const field = target.getAttribute("data-field");
     const val = parseFloat(target.value);
-    if (!isNaN(val) && idx >= 0) {
+    if (idx >= 0) {
       onUpdate(idx, field, val);
     }
   };

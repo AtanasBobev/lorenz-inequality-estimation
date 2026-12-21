@@ -55,12 +55,7 @@ function renderLorenzChart(canvas, state2) {
     for (let i = 1; i < pts.length; i++) {
       ctx.lineTo(toX(pts[i].populationShare), toY(pts[i].incomeShare));
     }
-    ctx.lineTo(toX(1), toY(1));
-    ctx.lineTo(toX(0), toY(0));
-    ctx.closePath();
-    ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
-    ctx.fill();
-    ctx.strokeStyle = "#adb5bd";
+    ctx.strokeStyle = "#9baaa0";
     ctx.lineWidth = 1;
     ctx.setLineDash([2, 3]);
     ctx.stroke();
@@ -75,7 +70,7 @@ function renderLorenzChart(canvas, state2) {
   ctx.stroke();
   ctx.setLineDash([]);
   if (state2.currentModel && state2.validation.isValid) {
-    ctx.strokeStyle = "#111827";
+    ctx.strokeStyle = "#246b60";
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     const steps = 200;
