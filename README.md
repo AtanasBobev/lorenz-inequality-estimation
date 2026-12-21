@@ -12,9 +12,10 @@ The numerical algorithms (Thomas tridiagonal solver, Fritsch-Carlson PCHIP splin
 
 - Fits a shape-preserving PCHIP spline across the interior brackets so the curve stays monotone ($L'(p) \ge 0$) and passes through every input knot.
 - Applies a bounded, best-effort slope-projection loop for convexity ($L''(p) \ge 0$). It cannot guarantee convexity for arbitrary input knots, especially when adjacent observed secants decrease.
-- Splices a Pareto Type I upper tail at $p^_$, matching $L(p^_)$ and, when calibration is admissible and unclamped, $L'(p^*)$ in closed form. Fallback calibration or an explicit exponent can break derivative continuity.
-- Computes the exact chord lower bound $G_L$ for admissible convex Lorenz curves and a secant-approximated upper endpoint $\hat{G}_U$. Membership in $[G_L, \hat{G}_U]$ checks the reconstructed estimate, not external ground truth or a statistical confidence interval.
-- Runs entirely in the browser (`demo/app/` scripts) or Node.js (ES2022) with zero runtime packages. Latency depends on hardware, runtime, dataset and pipeline; rerun `npm run benchmark` for the current revision rather than treating the paper's measurements as current guarantees.
+- Splices a Pareto Type I upper tail (or a two-component Generalized Pareto mixture with varying $\alpha(p)$) at $p^_$, matching $L(p^_)$ and, when calibration is admissible and unclamped, $L'(p^*)$ in closed form. Fallback calibration or an explicit exponent can break derivative continuity.
+- Computes the exact chord lower bound $G_L$ for admissible convex Lorenz curves and either the exact Gastwirth (1972) upper bound (when bracket cutoffs are supplied) or a secant-approximated upper endpoint $\hat{G}_U$. Membership in $[G_L, \hat{G}_U]$ checks the reconstructed estimate, not external ground truth or a statistical confidence interval.
+- Computes additional policy measures including FGT poverty gap ($FGT_1$) and severity ($FGT_2$), Theil $T$ / $L$, Atkinson $A(\varepsilon)$, and leave-one-knot-out cross-validation (LOOCV) alongside in-sample AICc.
+- Runs entirely in the browser (`demo/app/bundle.js`) or Node.js (ES2022) with zero runtime packages. Latency depends on hardware, runtime, dataset and pipeline; rerun `npm run benchmark` for the current revision rather than treating the paper's measurements as current guarantees.
 
 ## Requirements
 
@@ -48,13 +49,13 @@ npm run build
 npm run typecheck
 ```
 
-Bundle the browser demo (`demo/app/`):
+Bundle the browser demo (`demo/app/bundle.js`):
 
 ```bash
 npm run build:demo
 ```
 
-The build regenerates the tracked `demo/app/` scripts and their tags in `demo/index.html`.
+The build regenerates the tracked `demo/app/bundle.js` bundle and updates its script tag in `demo/index.html`.
 Preview the workspace with a static server from the repository root, for example:
 
 ```bash
@@ -76,7 +77,8 @@ npm run benchmark
 src/
 ├── core/
 │   ├── LorenzModel.ts         # Abstract base class for Lorenz curve models
-│   ├── InequalityEngine.ts    # Facade for Gini, Palma, Sen welfare, and Gastwirth bounds
+│   ├── inequalityIndices.ts   # Exact Gastwirth spread, FGT, Theil, and Atkinson helpers
+│   ├── InequalityEngine.ts    # Facade for Gini, Palma, Sen welfare, FGT, Theil/Atkinson, bounds
 │   ├── NumericalIntegrator.ts # Quadrature interface
 │   ├── RootFinder.ts          # Root-finding interface
 │   └── types.ts               # Shared domain types and result records
@@ -84,8 +86,9 @@ src/
 │   ├── PchipLorenzCurve.ts       # PCHIP Hermite spline with convexity repair
 │   └── CubicSplineLorenzCurve.ts # Classical C^2 cubic spline via Thomas algorithm
 ├── tail/
-│   ├── HybridLorenzCurve.ts   # C^1 Pareto tail splicing and closed-form alpha solver
-│   └── ParetoLorenzCurve.ts   # Standalone Type I Pareto Lorenz curve
+│   ├── HybridLorenzCurve.ts            # C^1 Pareto tail splicing and closed-form alpha solver
+│   ├── GeneralizedParetoLorenzCurve.ts # Two-component Pareto mixture with varying alpha(p)
+│   └── ParetoLorenzCurve.ts            # Standalone Type I Pareto Lorenz curve
 ├── integration/
 │   ├── SimpsonsIntegrator.ts    # Composite Simpson 1/3 rule
 │   └── TrapezoidalIntegrator.ts # Composite trapezoidal rule
@@ -94,8 +97,9 @@ src/
 │   ├── NewtonRaphsonSolver.ts # Safeguarded 1D Newton-Raphson solver
 │   └── BisectionSolver.ts     # Bracketing bisection fallback
 ├── data/
-│   ├── censusDatasets.ts      # Built-in NSI 2022, Eurostat EU-27, and US CPS datasets
-│   └── DatasetParser.ts       # CSV, TSV, and JSON quantile parser
+│   ├── censusDatasets.ts        # Built-in NSI 2022, Eurostat EU-27, and US CPS datasets
+│   ├── internationalDatasets.ts # Norway, Germany, Brazil, and South Africa World Bank datasets
+│   └── DatasetParser.ts         # CSV/TSV/JSON, income-bracket, and World Bank parsers
 ├── simulation/
 │   ├── SyntheticDistribution.ts     # Interface for ground-truth distributions
 │   ├── LogNormalDistribution.ts     # Log-Normal distribution

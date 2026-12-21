@@ -25,10 +25,10 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
   const toY = (L: number) => pad.top + (1 - L) * plotH;
 
   // Grid lines
-  ctx.strokeStyle = "#e9ecef";
+  ctx.strokeStyle = "#e6e2d8";
   ctx.lineWidth = 1;
-  ctx.font = "11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillStyle = "#6c757d";
+  ctx.font = "12px 'Times New Roman', Times, Georgia, serif";
+  ctx.fillStyle = "#525252";
   ctx.textAlign = "center";
 
   for (let i = 0; i <= 5; i++) {
@@ -53,8 +53,8 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
   }
 
   // Axis labels
-  ctx.font = "12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillStyle = "#212529";
+  ctx.font = "13px 'Times New Roman', Times, Georgia, serif";
+  ctx.fillStyle = "#1c1c1c";
   ctx.fillText("Cumulative population share (p)", pad.left + plotW / 2, h - 10);
 
   ctx.save();
@@ -90,7 +90,7 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
 
   // Lorenz curve
   if (state.currentModel && state.validation.isValid) {
-    ctx.strokeStyle = "#246b60";
+    ctx.strokeStyle = "#1f4e5f";
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     const steps = 200;
@@ -105,8 +105,33 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
     ctx.stroke();
   }
 
+  // Optional comparison curve overlay
+  if (state.compareModel) {
+    ctx.save();
+    ctx.strokeStyle = "#8c3b2b";
+    ctx.lineWidth = 2.0;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    const steps = 200;
+    for (let i = 0; i <= steps; i++) {
+      const p = i / steps;
+      const L = state.compareModel.evaluate(p);
+      const x = toX(p);
+      const y = toY(L);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   // Splicing threshold marker
-  if (state.modelType === "hybrid" && state.currentModel && state.validation.isValid) {
+  if (
+    (state.modelType === "hybrid" || state.modelType === "gpc") &&
+    state.currentModel &&
+    state.validation.isValid
+  ) {
     const pStar = state.splicingThreshold;
     const lStar = state.currentModel.evaluate(pStar);
     const xStar = toX(pStar);
@@ -179,5 +204,32 @@ export function renderLorenzChart(canvas: HTMLCanvasElement | null, state: AppSt
     ctx.beginPath();
     ctx.arc(x, y, 2.0, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Pointer hover crosshair
+  if (
+    state.hoverP !== undefined &&
+    state.hoverP !== null &&
+    state.currentModel &&
+    state.validation.isValid
+  ) {
+    const p = Math.max(0, Math.min(1, state.hoverP));
+    const L = state.currentModel.evaluate(p);
+    const hx = toX(p);
+    const hy = toY(L);
+    ctx.save();
+    ctx.strokeStyle = "rgba(28, 28, 28, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(hx, pad.top);
+    ctx.lineTo(hx, pad.top + plotH);
+    ctx.moveTo(pad.left, hy);
+    ctx.lineTo(pad.left + plotW, hy);
+    ctx.stroke();
+    ctx.fillStyle = "#1f4e5f";
+    ctx.beginPath();
+    ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 }

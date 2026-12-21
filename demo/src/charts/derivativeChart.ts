@@ -26,10 +26,10 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
   const toY = (val: number) => pad.top + (1 - Math.min(val, maxY) / maxY) * plotH;
 
   // Grid lines
-  ctx.strokeStyle = "#e9ecef";
+  ctx.strokeStyle = "#e6e2d8";
   ctx.lineWidth = 1;
-  ctx.font = "11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillStyle = "#6c757d";
+  ctx.font = "12px 'Times New Roman', Times, Georgia, serif";
+  ctx.fillStyle = "#525252";
   ctx.textAlign = "center";
 
   for (let i = 0; i <= 5; i++) {
@@ -56,8 +56,8 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
   }
 
   // Axis labels
-  ctx.font = "12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillStyle = "#212529";
+  ctx.font = "13px 'Times New Roman', Times, Georgia, serif";
+  ctx.fillStyle = "#1c1c1c";
   ctx.fillText("Population share (p)", pad.left + plotW / 2, h - 8);
 
   ctx.save();
@@ -68,7 +68,7 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
 
   // Marginal income derivative curve
   if (state.currentModel && state.validation.isValid) {
-    ctx.strokeStyle = "#246b60";
+    ctx.strokeStyle = "#1f4e5f";
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     const steps = 180;
@@ -125,10 +125,30 @@ export function renderDerivativeChart(canvas: HTMLCanvasElement | null, state: A
     ctx.fillRect(xH - 2, yZ - 2, 4, 4);
 
     // Coordinate tag
-    ctx.font = "bold 10px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace";
-    ctx.fillStyle = "#212529";
+    ctx.font = "bold 12px 'Times New Roman', Times, Georgia, serif";
+    ctx.fillStyle = "#1c1c1c";
     ctx.textAlign = "left";
     const tagText = `H = ${(state.currentHeadcount * 100).toFixed(1)}%`;
     ctx.fillText(tagText, xH + 8, Math.max(pad.top + 14, yZ - 6));
+  }
+
+  // Pointer hover crosshair
+  if (state.hoverP !== undefined && state.hoverP !== null) {
+    const p = Math.max(0.005, Math.min(0.99, state.hoverP));
+    const d = state.currentModel.derivative(p);
+    const hx = toX(p);
+    const hy = toY(d);
+    ctx.save();
+    ctx.strokeStyle = "rgba(28, 28, 28, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(hx, pad.top);
+    ctx.lineTo(hx, pad.top + plotH);
+    ctx.stroke();
+    ctx.fillStyle = "#1f4e5f";
+    ctx.beginPath();
+    ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 }

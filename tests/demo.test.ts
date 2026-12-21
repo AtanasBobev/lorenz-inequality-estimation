@@ -108,4 +108,14 @@ describe("Demo UI validation, presets, ingestion, and engine bridge", () => {
     const empty = parseRawContent("", "empty.csv", 10000);
     expect(empty.success).toBe(false);
   });
+
+  it("loads, validates, and evaluates all newly added international presets", () => {
+    for (const key of ["no_wb_2022", "de_wb_2022", "br_wb_2022", "za_wb_2014"]) {
+      const preset = loadPreset(key);
+      expect(validateQuantilePoints(preset.dataset.points).isValid).toBe(true);
+      const state = createTestState(key);
+      const evalResult = evaluateInequality(state);
+      expect(evalResult.metrics.gastwirthCertificate.isCertified).toBe(true);
+    }
+  });
 });

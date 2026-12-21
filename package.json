@@ -1,6 +1,9 @@
 {
   "name": "lorenz-inequality-estimation",
   "version": "0.1.0",
+  "engines": {
+    "node": ">=20"
+  },
   "description": "Numerical estimation of economic inequality and continuous Lorenz curve reconstruction from discrete quantiles",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -69,12 +72,12 @@
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@vitest/coverage-v8": "^2.1.9",
-    "esbuild": "^0.21.5",
+    "@vitest/coverage-v8": "^3.2.7",
+    "esbuild": "^0.28.2",
     "eslint": "^10.11.0",
     "prettier": "^3.9.9",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.70.1",
-    "vitest": "^2.1.0"
+    "vitest": "^3.2.7"
   }
 }

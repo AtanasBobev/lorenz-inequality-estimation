@@ -2,7 +2,8 @@ import {
   QuantileDataset,
   ModelEvaluationRecord,
   KnotSelectionRecord,
-  KnotOptimizationResult
+  KnotOptimizationResult,
+  LeaveOneOutCVRecord
 } from "../core/types.js";
 import { LorenzModel } from "../core/LorenzModel.js";
 import { PchipLorenzCurve } from "../interpolation/PchipLorenzCurve.js";
@@ -13,6 +14,11 @@ export interface CandidateModelSpec {
   readonly name: string;
   readonly model: LorenzModel;
   readonly parameterCount: number;
+}
+
+export interface CrossValidationModelBuilder {
+  readonly name: string;
+  readonly build: (trainDataset: QuantileDataset) => LorenzModel;
 }
 
 export interface KnotOptimizationOptions {
@@ -266,5 +272,50 @@ export class ModelSelectionEvaluator {
       optimalAlpha: bestAlpha,
       records
     };
+  }
+
+  // Leave-one-interior-knot-out cross-validation for genuine out-of-sample comparison
+  public static crossValidateModels(
+    dataset: QuantileDataset,
+    builders: readonly CrossValidationModelBuilder[]
+  ): LeaveOneOutCVRecord[] {
+    const points = dataset.points;
+    if (points.length < 4) {
+      throw new Error(
+        `Leave-one-out cross-validation requires at least 4 knots, received ${points.length}.`
+      );
+    }
+    if (builders.length === 0) {
+      return [];
+    }
+
+    const heldOutCount = points.length - 2;
+    const records: LeaveOneOutCVRecord[] = builders.map((builder) => {
+      let sqErrSum = 0;
+      let absErrSum = 0;
+      let maxAbsError = 0;
+
+      for (let i = 1; i < points.length - 1; i++) {
+        const heldOut = points[i];
+        const trainPoints = points.filter((_, idx) => idx !== i);
+        const fitted = builder.build({ meanIncome: dataset.meanIncome, points: trainPoints });
+        const err = Math.abs(fitted.evaluate(heldOut.populationShare) - heldOut.incomeShare);
+        sqErrSum += err * err;
+        absErrSum += err;
+        if (err > maxAbsError) {
+          maxAbsError = err;
+        }
+      }
+
+      return {
+        modelName: builder.name,
+        heldOutCount,
+        cvRmse: Math.sqrt(sqErrSum / heldOutCount),
+        cvMae: absErrSum / heldOutCount,
+        maxAbsError
+      };
+    });
+
+    return records.sort((a, b) => a.cvRmse - b.cvRmse);
   }
 }

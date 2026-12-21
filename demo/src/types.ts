@@ -1,7 +1,7 @@
 import { LorenzModel, GastwirthCertificate } from "../../src/index.js";
 import { ValidationReport, ParameterValidation } from "./validation.js";
 
-export type ModelType = "hybrid" | "pchip" | "cubicspline";
+export type ModelType = "hybrid" | "gpc" | "pchip" | "cubicspline";
 
 export interface MutableQuantilePoint {
   populationShare: number;
@@ -27,4 +27,10 @@ export interface AppState {
   benchmarkGini: number | null;
   benchmarkLabel: string | null;
   benchmarkType: "synthetic" | "empirical" | null;
+  incomeConceptLabel?: string | null;
+  hoverP?: number | null;
+  comparePresetKey?: string;
+  compareModel?: LorenzModel | null;
+  compareLabel?: string | null;
+  compareGini?: number | null;
 }

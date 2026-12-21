@@ -8,485 +8,747 @@
     <meta http-equiv="Expires" content="0" />
     <meta
       name="description"
-      content="A research workspace for reconstructing Lorenz curves and exploring inequality from grouped income data."
+      content="A plain-language webpage and interactive tool for estimating income inequality and Lorenz curves from grouped income data."
     />
-    <title>Lorenz — Inequality Research Workspace</title>
+    <title>Inequality research workspace</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <a class="skip-link" href="#workspace">Skip to workspace</a>
-    <header class="navbar">
-      <div class="container-fluid d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-2">
-          <span class="navbar-brand">Lorenz<span class="brand-period">.</span></span>
-          <span class="navbar-subtitle">Inequality research workspace</span>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <span id="badgeStatus" class="badge badge-dark" role="status" aria-live="polite"
-            >Ready</span
-          >
+
+    <header class="site-header">
+      <div class="container-fluid site-header-inner">
+        <h1 class="site-title">Inequality research workspace</h1>
+        <nav class="site-nav" aria-label="Page sections">
+          <a href="#reading-notes">Before you read</a>
+          <a href="#guide">Background</a>
+          <a href="#workspace">Workspace</a>
+          <a href="#interpretation">Interpretation</a>
+          <a href="#countries">Countries</a>
           <a
             class="paper-link"
             href="https://github.com/AtanasBobev/lorenz-inequality-estimation/blob/main/docs/Senior_Project_Cumulative_Draft.docx"
-            >Read the paper ↗</a
+            >Read the paper &#8599;</a
           >
-        </div>
+        </nav>
+        <span id="badgeStatus" class="badge badge-dark" role="status" aria-live="polite"
+          >Ready</span
+        >
       </div>
     </header>
 
-    <main id="workspace" class="container-fluid app-layout">
-      <section class="workspace-intro" aria-labelledby="workspace-title">
-        <div>
-          <p class="eyebrow">Grouped data · Continuous estimates</p>
-          <h1 id="workspace-title">Income inequality, reconstructed.</h1>
-          <p class="intro-description">
-            Reconstruct the income distribution, examine its upper tail, and explore what grouped
-            observations can—and cannot—tell us about inequality.
-          </p>
-        </div>
-        <p class="workspace-note">Computed on your device.<br />No data leaves this workspace.</p>
+    <main class="container-fluid app-layout">
+      <section id="reading-notes" class="reading-note" aria-labelledby="reading-notes-title">
+        <h2 id="reading-notes-title">Reading these estimates</h2>
+        <p>
+          Please keep a few honest limits in mind as you explore the numbers below. When we connect
+          the published income-group points with straight lines, that gives an exact floor (lower
+          bound) for any valid income curve, while the top end of the displayed range is a close
+          estimate rather than a strict ceiling. Seeing the Gini index fall inside that range simply
+          confirms the math agrees with your table—it is not a statistical confidence interval and
+          cannot guarantee the exact real-world figure.
+        </p>
+        <p>
+          Because grouped tables leave out what happens inside each bracket, estimates for the
+          richest 1% and for poverty rates depend on which curve shape you choose. If you enter
+          group shares that contradict one another, the smoothing step does its best to adjust them,
+          though it cannot turn contradictory numbers into a valid curve. Finally, when the
+          top-earner tail model encounters an extreme case—or uses a manual exponent—it falls back
+          to a safe value that can leave a small bend where the two parts of the curve meet.
+        </p>
       </section>
-      <div
-        id="alertContainer"
-        class="alert alert-dark mb-3"
-        style="display: none"
-        role="alert"
-        aria-live="polite"
-      >
-        <div class="d-flex justify-content-between align-items-start">
-          <div id="alertContent" class="alert-content"></div>
-          <button id="btnAutoRepair" class="btn btn-sm btn-dark ms-3 text-nowrap">
-            Auto-Repair Knots
-          </button>
+
+      <section id="guide" class="guide-section" aria-labelledby="guide-title">
+        <h2 id="guide-title" class="section-heading">A short guide for first-time readers</h2>
+        <div class="guide-grid">
+          <article class="guide-item">
+            <h3>What is a Gini coefficient?</h3>
+            <p>
+              The Gini coefficient is a single number that summarizes how unevenly income is shared
+              across a country. It runs from <strong>0</strong> (every person earns the exact same
+              amount) to <strong>1</strong> (one person takes all the income and everyone else gets
+              nothing). You will often see it written on a 0–100 scale as well, so 0.34 and 34 mean
+              the same thing. In practice, most countries fall between roughly 0.24 and 0.63.
+            </p>
+          </article>
+
+          <article class="guide-item">
+            <h3>What is a Lorenz curve?</h3>
+            <p>
+              Imagine lining up everyone in a country from the lowest earner to the highest earner.
+              The Lorenz curve plots what share of total national income the bottom 20%, bottom 50%,
+              or bottom 80% hold altogether. If everyone earned the same, the curve would be a
+              straight diagonal line. The further the curve sags below that diagonal, the wider the
+              gap between lower and higher earners. The Gini coefficient is simply twice the area
+              between the diagonal and the curve.
+            </p>
+          </article>
+
+          <article class="guide-item">
+            <h3>What is the problem with the data?</h3>
+            <p>
+              To protect privacy and keep reports readable, statistical offices rarely release every
+              household’s exact income. Instead, they publish a small summary table of 5 or 10
+              groups (such as the poorest 10%, the next 10%, and so on). That leaves blank gaps
+              between points: we cannot directly see who sits just below a chosen poverty line, and
+              the very rich—like the top 1% or top 0.1%—are lumped together inside the top 10% or
+              20% group.
+            </p>
+          </article>
+
+          <article class="guide-item">
+            <h3>What does this tool solve?</h3>
+            <p>
+              This workspace fills in those gaps by drawing a smooth, realistic Lorenz curve through
+              the few published group totals. It keeps incomes rising steadily from poorest to
+              richest and can attach a dedicated top-earner tail for the highest incomes. From that
+              single curve, it estimates the Gini index, the Palma ratio, poverty rates, and top
+              income shares—all computed directly in your browser.
+            </p>
+          </article>
         </div>
-      </div>
+      </section>
 
-      <div class="row g-3">
-        <div class="col-left">
-          <div class="card mb-3">
-            <div class="card-header d-flex justify-content-between align-items-center">
-              <h2><span class="section-number">01</span> Observations</h2>
-              <button
-                id="btnTogglePaste"
-                aria-controls="boxPasteArea"
-                aria-expanded="false"
-                class="btn btn-sm btn-outline-secondary"
-                style="font-size: 0.75rem; padding: 0.25rem 0.65rem"
-              >
-                Paste data
-              </button>
-            </div>
-            <div class="card-body">
-              <div class="mb-3">
-                <label for="selectPreset" class="form-label">Dataset</label>
-                <select id="selectPreset" class="form-select">
-                  <option value="bg_nsi_2022">Bulgarian NSI 2022 (Deciles, EUR)</option>
-                  <option value="bg_nsi_quintiles">Bulgarian NSI 2022 (Quintiles, EUR)</option>
-                  <option value="eurostat_2022">Eurostat EU-27 (2022, EUR PPS)</option>
-                  <option value="us_census_2022">US Census Bureau CPS (2022, USD)</option>
-                  <option value="syn_lognormal">Synthetic Log-Normal (σ = 0.70)</option>
-                  <option value="syn_singh_maddala">Synthetic Singh-Maddala</option>
-                  <option value="syn_dagum">Synthetic Dagum</option>
-                </select>
+      <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
+        <h2 id="workspace-heading" class="section-heading">Interactive workspace</h2>
+
+        <div
+          id="alertContainer"
+          class="alert alert-dark mb-3"
+          style="display: none"
+          role="alert"
+          aria-live="polite"
+        >
+          <div class="d-flex justify-content-between align-items-start">
+            <div id="alertContent" class="alert-content"></div>
+            <button id="btnAutoRepair" class="btn btn-sm btn-dark ms-3 text-nowrap">
+              Auto-repair table
+            </button>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-left">
+            <div class="card mb-3">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <h3>Dataset &amp; observations</h3>
+                <button
+                  id="btnTogglePaste"
+                  aria-controls="boxPasteArea"
+                  aria-expanded="false"
+                  class="btn btn-sm btn-outline-secondary"
+                >
+                  Paste data
+                </button>
               </div>
+              <div class="card-body">
+                <div class="mb-3">
+                  <label for="selectPreset" class="form-label">Dataset</label>
+                  <select id="selectPreset" class="form-select">
+                    <optgroup label="Country &amp; regional surveys">
+                      <option value="bg_nsi_2022">Bulgaria — NSI 2022 (deciles, EUR)</option>
+                      <option value="bg_nsi_quintiles">Bulgaria — NSI 2022 (quintiles, EUR)</option>
+                      <option value="eurostat_2022">EU-27 — Eurostat 2022 (EUR PPS)</option>
+                      <option value="no_wb_2022">Norway — World Bank 2022 (EUR PPS)</option>
+                      <option value="de_wb_2022">Germany — World Bank 2022 (EUR PPS)</option>
+                      <option value="us_census_2022">United States — Census CPS 2022 (USD)</option>
+                      <option value="br_wb_2022">Brazil — World Bank 2022 (USD PPP)</option>
+                      <option value="za_wb_2014">South Africa — World Bank 2014 (USD PPP)</option>
+                    </optgroup>
+                    <optgroup label="Synthetic benchmarks">
+                      <option value="syn_lognormal">Synthetic Log-Normal (σ = 0.70)</option>
+                      <option value="syn_singh_maddala">Synthetic Singh-Maddala</option>
+                      <option value="syn_dagum">Synthetic Dagum</option>
+                    </optgroup>
+                  </select>
+                  <div id="datasetConcept" class="form-text"></div>
+                </div>
 
-              <div id="boxPasteArea" class="mb-3 p-2 bg-light border rounded" style="display: none">
-                <label for="txtRawInput" class="form-label mb-1" style="font-size: 0.78rem">
-                  Paste comma/tab/space delimited pairs (p, L):
-                </label>
-                <textarea
-                  id="txtRawInput"
-                  class="form-control font-monospace mb-2"
-                  rows="4"
-                  placeholder="0.0, 0.0&#10;0.2, 0.059&#10;0.4, 0.174&#10;0.6, 0.342&#10;0.8, 0.580&#10;1.0, 1.0"
-                  style="font-size: 0.75rem"
-                ></textarea>
-                <div class="d-flex justify-content-end">
-                  <button id="btnApplyPaste" class="btn btn-sm btn-dark py-1 px-3">
-                    Apply Parsed Knots
+                <div class="mb-3">
+                  <label for="selectComparePreset" class="form-label"
+                    >Compare with another curve</label
+                  >
+                  <select id="selectComparePreset" class="form-select">
+                    <option value="">None (single curve)</option>
+                    <option value="bg_nsi_2022">Bulgaria — NSI 2022 (deciles)</option>
+                    <option value="eurostat_2022">EU-27 — Eurostat 2022</option>
+                    <option value="no_wb_2022">Norway — World Bank 2022</option>
+                    <option value="de_wb_2022">Germany — World Bank 2022</option>
+                    <option value="us_census_2022">United States — Census CPS 2022</option>
+                    <option value="br_wb_2022">Brazil — World Bank 2022</option>
+                    <option value="za_wb_2014">South Africa — World Bank 2014</option>
+                  </select>
+                </div>
+
+                <div
+                  id="boxPasteArea"
+                  class="mb-3 p-2 bg-light border rounded"
+                  style="display: none"
+                >
+                  <label for="txtRawInput" class="form-label mb-1">
+                    Paste comma, tab, or semicolon separated pairs (p, L):
+                  </label>
+                  <textarea
+                    id="txtRawInput"
+                    class="form-control font-monospace mb-2"
+                    rows="4"
+                    placeholder="0.0, 0.0&#10;0.2, 0.059&#10;0.4, 0.174&#10;0.6, 0.342&#10;0.8, 0.580&#10;1.0, 1.0"
+                  ></textarea>
+                  <div class="d-flex justify-content-end">
+                    <button id="btnApplyPaste" class="btn btn-sm btn-dark py-1 px-3">
+                      Apply pasted data
+                    </button>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="fileInput" class="form-label">Upload file (.csv, .tsv, .json)</label>
+                  <input
+                    type="file"
+                    id="fileInput"
+                    class="form-control form-control-sm"
+                    accept=".csv,.tsv,.json,.txt"
+                  />
+                </div>
+
+                <div class="mb-2">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="form-label mb-0">Cumulative shares</span>
+                    <span class="text-muted form-hint">(0, 0) and (1, 1) are fixed</span>
+                  </div>
+                  <div class="table-responsive knot-table-wrap">
+                    <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th style="width: 32px" class="text-center">#</th>
+                          <th>Population (p)</th>
+                          <th>Income (L)</th>
+                          <th style="width: 46px"></th>
+                        </tr>
+                      </thead>
+                      <tbody id="quantilesTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center gap-2 mt-2 flex-wrap">
+                  <button id="btnAddRow" class="btn btn-sm btn-outline-dark">+ Add row</button>
+                  <button id="btnExportCsv" type="button" class="btn btn-sm btn-outline-secondary">
+                    Export CSV
                   </button>
                 </div>
               </div>
+            </div>
 
-              <div class="mb-3">
-                <label for="fileInput" class="form-label">Upload File (.csv, .tsv, .json)</label>
-                <input
-                  type="file"
-                  id="fileInput"
-                  class="form-control form-control-sm"
-                  accept=".csv,.tsv,.json,.txt"
-                />
+            <div class="card mb-3">
+              <div class="card-header">
+                <h3>Curve settings</h3>
               </div>
-
-              <div class="mb-2">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                  <span class="form-label mb-0">Cumulative shares</span>
-                  <span class="text-muted" style="font-size: 0.75rem"
-                    >Anchors (0,0) and (1,1) locked</span
-                  >
+              <div class="card-body">
+                <div class="mb-3">
+                  <label for="selectModelType" class="form-label">Method</label>
+                  <select id="selectModelType" class="form-select">
+                    <option value="hybrid">Hybrid: smooth curve + Pareto top tail</option>
+                    <option value="gpc">Generalized Pareto tail (varying α)</option>
+                    <option value="pchip">Steady monotone curve (PCHIP)</option>
+                    <option value="cubicspline">Classic smooth spline (Natural cubic)</option>
+                  </select>
+                  <div id="modelDescription" class="form-text mt-1"></div>
                 </div>
-                <div class="table-responsive knot-table-wrap">
-                  <table class="table table-sm table-bordered table-hover align-middle mb-0">
+
+                <div class="mb-3 splice-control-box">
+                  <div class="splice-header mb-2">
+                    <label for="rangeSplice" class="form-label mb-0"
+                      >Where the top tail starts (p*)</label
+                    >
+                    <div class="splice-value-input">
+                      <span class="text-muted splice-value-prefix">p* =</span>
+                      <input
+                        type="number"
+                        id="numSplice"
+                        class="form-control form-control-sm text-center splice-number"
+                        min="0.60"
+                        max="0.95"
+                        step="0.01"
+                        value="0.90"
+                      />
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    id="rangeSplice"
+                    class="form-range"
+                    min="0.60"
+                    max="0.95"
+                    step="0.01"
+                    value="0.90"
+                    aria-valuetext="0.90"
+                  />
+                  <div class="splice-ticks" aria-hidden="true">
+                    <div class="splice-tick splice-tick-start">
+                      <span class="splice-tick-num">0.60</span>
+                      <span class="splice-tick-label">Coarse</span>
+                    </div>
+                    <div class="splice-tick">
+                      <span class="splice-tick-num">0.80</span>
+                      <span class="splice-tick-label">Quintiles</span>
+                    </div>
+                    <div class="splice-tick">
+                      <span class="splice-tick-num">0.90</span>
+                      <span class="splice-tick-label">Deciles</span>
+                    </div>
+                    <div class="splice-tick splice-tick-end">
+                      <span class="splice-tick-num">0.95</span>
+                      <span class="splice-tick-label">Ventiles</span>
+                    </div>
+                  </div>
+                  <div class="splice-actions">
+                    <button
+                      id="btnAutoSelectKnot"
+                      type="button"
+                      class="btn btn-sm btn-outline-dark splice-auto-btn"
+                      title="Suggest a join point p* balancing fit and smoothness"
+                    >
+                      Suggest p*
+                    </button>
+                    <span
+                      id="badgeOptimalKnot"
+                      class="badge badge-dark splice-result-badge"
+                      style="display: none"
+                    ></span>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="inputMeanIncome" class="form-label">Average income (μ)</label>
+                  <div class="input-group input-group-sm">
+                    <span id="labelCurrency" class="input-group-text">EUR</span>
+                    <input
+                      type="number"
+                      id="inputMeanIncome"
+                      class="form-control"
+                      value="5032"
+                      min="1"
+                      step="10"
+                    />
+                  </div>
+                  <div class="form-text">Turns percentage shares into money amounts.</div>
+                </div>
+
+                <div class="mb-0">
+                  <label for="inputPoverty" class="form-label">Poverty line (z)</label>
+                  <div class="input-group input-group-sm">
+                    <span id="labelPovertyCurrency" class="input-group-text">EUR</span>
+                    <input
+                      type="number"
+                      id="inputPoverty"
+                      class="form-control"
+                      value="3092"
+                      min="1"
+                      step="10"
+                    />
+                  </div>
+                  <div class="form-text">
+                    Used to estimate the share of people earning below this line.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-right">
+            <div class="card mb-3 results-card">
+              <div class="card-header">
+                <h3>Key estimates</h3>
+              </div>
+              <div class="card-body p-0">
+                <dl class="metrics-grid">
+                  <div class="metric-primary">
+                    <dt>Gini index</dt>
+                    <dd id="outGini">—</dd>
+                  </div>
+                  <div class="metric-primary">
+                    <dt>Poverty rate</dt>
+                    <dd id="outHeadcount">—</dd>
+                  </div>
+                  <div>
+                    <dt>Approximate range [G_L, Ĝ_U]</dt>
+                    <dd id="outGastwirth">—</dd>
+                  </div>
+                  <div>
+                    <dt>Palma ratio (top 10% / bottom 40%)</dt>
+                    <dd id="outPalma">—</dd>
+                  </div>
+                  <div>
+                    <dt>Sen welfare index · μ(1 − G)</dt>
+                    <dd id="outSen">—</dd>
+                  </div>
+                  <div>
+                    <dt>Pareto tail exponent (α)</dt>
+                    <dd id="outAlpha">—</dd>
+                  </div>
+                  <div>
+                    <dt id="labelBenchmarkGini">Reference Gini</dt>
+                    <dd id="outBenchmarkGini">—</dd>
+                  </div>
+                  <div>
+                    <dt id="labelErrorGini">Difference from reference</dt>
+                    <dd id="outErrorGini">—</dd>
+                  </div>
+                  <div>
+                    <dt>Top 1% share / sensitivity ε_z</dt>
+                    <dd id="outTop1AndElasticity">—</dd>
+                  </div>
+                  <div>
+                    <dt>Top 10% / Top 0.1% share</dt>
+                    <dd id="outTop10And01">—</dd>
+                  </div>
+                  <div>
+                    <dt>Poverty gap (FGT₁ / FGT₂)</dt>
+                    <dd id="outPovertyGap">—</dd>
+                  </div>
+                  <div>
+                    <dt>Theil T / Atkinson (ε = 0.5)</dt>
+                    <dd id="outTheilAtkinson">—</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <div class="card mb-3 lorenz-card">
+              <div class="card-header">
+                <h3>Lorenz curve</h3>
+                <button id="btnExportPng" type="button" class="btn btn-sm btn-outline-secondary">
+                  Save PNG
+                </button>
+              </div>
+              <div class="card-body">
+                <div id="chartHoverReadout" class="chart-hover-readout">
+                  Hover over either chart to inspect values at any point.
+                </div>
+                <div class="canvas-wrapper lorenz-canvas-wrap">
+                  <canvas
+                    id="canvasLorenz"
+                    role="img"
+                    aria-label="Reconstructed Lorenz curve, observed grouped-data chords, equality line, splice point and poverty headcount"
+                  ></canvas>
+                </div>
+                <div class="legend-bar mt-2">
+                  <div class="legend-item">
+                    <span class="legend-icon line-lorenz"></span> Reconstructed curve
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon line-chords"></span> Observed group chords
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon line-equality"></span> Line of equality
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon mark-splice"></span> Tail join point (p*)
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon mark-poverty"></span> Poverty rate (H)
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon mark-knot"></span> Published group points
+                  </div>
+                  <div id="compareLegendItem" class="legend-item" style="display: none">
+                    <span class="legend-icon line-compare"></span>
+                    <span>Comparison curve</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card mb-3 derivative-card">
+              <div class="card-header">
+                <h3>Income along the curve (relative to average)</h3>
+              </div>
+              <div class="card-body">
+                <div class="canvas-wrapper deriv-canvas-wrap">
+                  <canvas
+                    id="canvasDerivative"
+                    role="img"
+                    aria-label="Normalized marginal income gradient L'(p) and solved poverty headcount root"
+                  ></canvas>
+                </div>
+                <div class="legend-bar mt-2">
+                  <div class="legend-item">
+                    <span class="legend-icon line-deriv"></span> Income relative to average
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon line-thresh"></span> Poverty line relative to average
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon mark-root"></span> Poverty rate cutoff (H)
+                  </div>
+                </div>
+                <p class="chart-note">
+                  Vertical scale stops at 3.5× average income so the very top tail stays readable.
+                </p>
+              </div>
+            </div>
+
+            <section
+              id="interpretation"
+              class="card mb-3 interpretation-box"
+              aria-labelledby="interpretation-title"
+            >
+              <div class="card-header">
+                <h3 id="interpretation-title">Interpreting these results</h3>
+              </div>
+              <div class="card-body">
+                <div id="outInterpretation">
+                  <p class="interpretation-empty">
+                    Select a dataset or enter income shares to read a plain-English summary of the
+                    estimates.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <details class="advanced-details comparison-card">
+              <summary>Advanced: in-sample model comparison (AICc)</summary>
+              <div class="advanced-body">
+                <div class="table-responsive">
+                  <table
+                    class="table table-sm table-bordered table-hover mb-0 align-middle model-selection-table"
+                  >
                     <thead class="table-light">
                       <tr>
-                        <th style="width: 32px" class="text-center">#</th>
-                        <th>Pop Share (p)</th>
-                        <th>Income Share (L)</th>
-                        <th style="width: 46px"></th>
+                        <th>Candidate Model</th>
+                        <th class="text-center" style="width: 45px" title="Free parameters">k</th>
+                        <th class="text-end" title="Root Mean Squared Error on observed points">
+                          RMSE
+                        </th>
+                        <th class="text-end" title="Maximized Gaussian Log-Likelihood">
+                          Log-Likelihood
+                        </th>
+                        <th class="text-end" title="Corrected AIC (lower is better)">AICc (↓)</th>
+                        <th class="text-end" title="Difference from best AICc">ΔAICc</th>
+                        <th class="text-end" title="Relative in-sample Akaike weight">Weight</th>
+                        <th class="text-end" title="Evidence ratio">Evidence</th>
                       </tr>
                     </thead>
-                    <tbody id="quantilesTableBody"></tbody>
+                    <tbody id="modelSelectionTableBody"></tbody>
+                  </table>
+                </div>
+                <div class="advanced-footer">
+                  <span>
+                    All three methods pass directly through the published points, so in-sample AICc
+                    is exploratory rather than proof of accuracy between groups.
+                  </span>
+                  <span id="badgeBestModel" class="badge badge-secondary"
+                    >Lowest in-sample AICc: —</span
+                  >
+                </div>
+                <div class="table-responsive" style="border-top: 1px solid var(--rule)">
+                  <table
+                    class="table table-sm table-bordered table-hover mb-0 align-middle model-selection-table"
+                  >
+                    <thead class="table-light">
+                      <tr>
+                        <th>Leave-one-out CV (out-of-sample)</th>
+                        <th class="text-center">Held out</th>
+                        <th class="text-end">CV RMSE</th>
+                        <th class="text-end">CV MAE</th>
+                        <th class="text-end">Max error</th>
+                      </tr>
+                    </thead>
+                    <tbody id="loocvTableBody"></tbody>
                   </table>
                 </div>
               </div>
-
-              <div class="d-flex justify-content-between align-items-center mt-2">
-                <button id="btnAddRow" class="btn btn-sm btn-outline-dark">
-                  + Add observation
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="card mb-3">
-            <div class="card-header">
-              <h2><span class="section-number">02</span> Model &amp; assumptions</h2>
-            </div>
-            <div class="card-body">
-              <div class="mb-3">
-                <label for="selectModelType" class="form-label">Reconstruction method</label>
-                <select id="selectModelType" class="form-select">
-                  <option value="hybrid">Proposed Hybrid (PCHIP + Pareto Tail)</option>
-                  <option value="pchip">Monotone PCHIP Spline (Cone Projected)</option>
-                  <option value="cubicspline">Natural Cubic Spline (C2 Continuous)</option>
-                </select>
-                <div
-                  id="modelDescription"
-                  class="form-text mt-1 text-muted"
-                  style="font-size: 0.75rem"
-                ></div>
-              </div>
-
-              <div class="mb-3 splice-control-box">
-                <div class="splice-header mb-2">
-                  <label for="rangeSplice" class="form-label mb-0"
-                    >Pareto Tail Splicing Knot (p*)</label
-                  >
-                  <div class="splice-value-input">
-                    <span class="text-muted splice-value-prefix">p* =</span>
-                    <input
-                      type="number"
-                      id="numSplice"
-                      class="form-control form-control-sm text-center font-monospace splice-number"
-                      min="0.60"
-                      max="0.95"
-                      step="0.01"
-                      value="0.90"
-                    />
-                  </div>
-                </div>
-                <input
-                  type="range"
-                  id="rangeSplice"
-                  class="form-range"
-                  min="0.60"
-                  max="0.95"
-                  step="0.01"
-                  value="0.90"
-                  aria-valuetext="0.90"
-                />
-                <div class="splice-ticks" aria-hidden="true">
-                  <div class="splice-tick splice-tick-start">
-                    <span class="splice-tick-num">0.60</span>
-                    <span class="splice-tick-label">Coarse</span>
-                  </div>
-                  <div class="splice-tick">
-                    <span class="splice-tick-num">0.80</span>
-                    <span class="splice-tick-label">Quintiles</span>
-                  </div>
-                  <div class="splice-tick">
-                    <span class="splice-tick-num">0.90</span>
-                    <span class="splice-tick-label">Deciles</span>
-                  </div>
-                  <div class="splice-tick splice-tick-end">
-                    <span class="splice-tick-num">0.95</span>
-                    <span class="splice-tick-label">Ventiles</span>
-                  </div>
-                </div>
-                <div class="splice-actions">
-                  <button
-                    id="btnAutoSelectKnot"
-                    type="button"
-                    class="btn btn-sm btn-outline-dark splice-auto-btn"
-                    title="Optimize knot using penalized AICc and C^2 curvature continuity"
-                  >
-                    Auto-Select Knot (p*)
-                  </button>
-                  <span
-                    id="badgeOptimalKnot"
-                    class="badge badge-dark splice-result-badge"
-                    style="display: none"
-                  ></span>
-                </div>
-              </div>
-
-              <div class="mb-3">
-                <label for="inputMeanIncome" class="form-label">Mean Population Income (μ)</label>
-                <div class="input-group input-group-sm">
-                  <span id="labelCurrency" class="input-group-text font-monospace">EUR</span>
-                  <input
-                    type="number"
-                    id="inputMeanIncome"
-                    class="form-control"
-                    value="5032"
-                    min="1"
-                    step="10"
-                  />
-                </div>
-                <div class="form-text text-muted" style="font-size: 0.72rem">
-                  Required to scale marginal income y(p) = μ · L'(p).
-                </div>
-              </div>
-
-              <div class="mb-0">
-                <label for="inputPoverty" class="form-label">Absolute Poverty Line (z)</label>
-                <div class="input-group input-group-sm">
-                  <span id="labelPovertyCurrency" class="input-group-text font-monospace">EUR</span>
-                  <input
-                    type="number"
-                    id="inputPoverty"
-                    class="form-control"
-                    value="3092"
-                    min="1"
-                    step="10"
-                  />
-                </div>
-                <div class="form-text text-muted" style="font-size: 0.72rem">
-                  Root-finding solver inverts y(H) = μ · L'(H) = z to extract headcount H.
-                </div>
-              </div>
-            </div>
+            </details>
           </div>
         </div>
+      </section>
 
-        <div class="col-right">
-          <div class="card mb-3 results-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-              <h2>Estimates at a glance</h2>
-              <span class="badge badge-secondary" style="font-size: 0.7rem"
-                >Simpson · 200 intervals</span
-              >
-            </div>
-            <div class="card-body p-0">
-              <dl class="metrics-grid">
-                <div class="metric-primary">
-                  <dt>Gini index</dt>
-                  <dd id="outGini">—</dd>
-                </div>
-                <div class="metric-primary">
-                  <dt>Poverty headcount</dt>
-                  <dd id="outHeadcount">—</dd>
-                </div>
-                <div>
-                  <dt>Approximate interval [G_L, Ĝ_U]</dt>
-                  <dd id="outGastwirth">—</dd>
-                </div>
-                <div>
-                  <dt>Palma · Top 10% / Bottom 40%</dt>
-                  <dd id="outPalma">—</dd>
-                </div>
-                <div>
-                  <dt>Sen welfare · μ(1 − G)</dt>
-                  <dd id="outSen">—</dd>
-                </div>
-                <div>
-                  <dt>Pareto exponent · α</dt>
-                  <dd id="outAlpha">—</dd>
-                </div>
-                <div>
-                  <dt id="labelBenchmarkGini">Reference Gini</dt>
-                  <dd id="outBenchmarkGini">—</dd>
-                </div>
-                <div>
-                  <dt id="labelErrorGini">Difference from reference</dt>
-                  <dd id="outErrorGini">—</dd>
-                </div>
-                <div>
-                  <dt>Top 1% share / Elasticity ε_z</dt>
-                  <dd id="outTop1AndElasticity">—</dd>
-                </div>
-                <div>
-                  <dt>Top 10% / Top 0.1% share</dt>
-                  <dd id="outTop10And01">—</dd>
-                </div>
-              </dl>
-            </div>
-          </div>
-
-          <div class="card mb-3 comparison-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-              <h2>Model diagnostics</h2>
-              <span class="badge badge-secondary" style="font-size: 0.7rem"
-                >Exploratory · In-sample AICc</span
-              >
-            </div>
-            <div class="card-body p-0">
-              <div class="table-responsive">
-                <table
-                  class="table table-sm table-bordered table-hover mb-0 align-middle model-selection-table"
-                >
-                  <thead class="table-light">
-                    <tr>
-                      <th>Candidate Model</th>
-                      <th class="text-center" style="width: 45px" title="Number of free parameters">
-                        k
-                      </th>
-                      <th
-                        class="text-end"
-                        title="Root Mean Squared Error on observed quantile knots"
-                      >
-                        RMSE
-                      </th>
-                      <th class="text-end" title="Maximized Gaussian Log-Likelihood">
-                        Log-Likelihood
-                      </th>
-                      <th
-                        class="text-end"
-                        title="Corrected Akaike Information Criterion (lower is better)"
-                      >
-                        AICc (↓)
-                      </th>
-                      <th class="text-end" title="Difference from best AICc (0.00 is best fit)">
-                        ΔAICc
-                      </th>
-                      <th
-                        class="text-end"
-                        title="Relative in-sample Akaike weight, not a calibrated probability of model correctness"
-                      >
-                        Akaike Wt (wᵢ)
-                      </th>
-                      <th class="text-end" title="Evidence ratio relative to candidate">
-                        Evidence
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody id="modelSelectionTableBody"></tbody>
-                </table>
-              </div>
-              <div
-                class="p-2 bg-light border-top d-flex flex-wrap justify-content-between align-items-center text-muted"
-                style="font-size: 0.73rem; gap: 0.5rem"
-              >
-                <span
-                  >These methods interpolate the observed knots. Near-zero residuals and assumed
-                  parameter counts make in-sample AICc exploratory, not evidence of out-of-sample
-                  accuracy. Auto-selection is a heuristic.</span
-                >
-                <span id="badgeBestModel" class="badge badge-dark">Lowest In-Sample AICc: —</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="card mb-3 lorenz-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-              <h2>The income distribution</h2>
-              <span class="badge badge-secondary" style="font-size: 0.7rem"
-                >Lorenz curve · L(p)</span
-              >
-            </div>
-            <div class="card-body">
-              <div class="canvas-wrapper lorenz-canvas-wrap">
-                <canvas
-                  id="canvasLorenz"
-                  role="img"
-                  aria-label="Reconstructed Lorenz curve, observed grouped-data chords, equality line, splice point and poverty headcount"
-                ></canvas>
-              </div>
-              <div class="legend-bar mt-2">
-                <div class="legend-item">
-                  <span class="legend-icon line-lorenz"></span> Lorenz Curve L(p)
-                </div>
-                <div class="legend-item">
-                  <span class="legend-icon line-chords"></span> Grouped-data chords
-                </div>
-                <div class="legend-item">
-                  <span class="legend-icon line-equality"></span> Line of Equality (p=L)
-                </div>
-                <div class="legend-item">
-                  <span class="legend-icon mark-splice"></span> Splice Knot (p*)
-                </div>
-                <div class="legend-item">
-                  <span class="legend-icon mark-poverty"></span> Poverty Headcount (H)
-                </div>
-                <div class="legend-item">
-                  <span class="legend-icon mark-knot"></span> Quantile Knots
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card mb-3 derivative-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-              <h2>Marginal income &amp; poverty</h2>
-              <span class="badge badge-secondary" style="font-size: 0.7rem">y(p) / μ = L′(p)</span>
-            </div>
-            <div class="card-body">
-              <div class="canvas-wrapper deriv-canvas-wrap">
-                <canvas
-                  id="canvasDerivative"
-                  role="img"
-                  aria-label="Normalized marginal income gradient L'(p) and solved poverty headcount root"
-                ></canvas>
-              </div>
-              <div class="legend-bar mt-2">
-                <div class="legend-item">
-                  <span class="legend-icon line-deriv"></span> Marginal Income L'(p)
-                </div>
-                <div class="legend-item">
-                  <span class="legend-icon line-thresh"></span> Normalized Threshold (z / μ)
-                </div>
-                <div class="legend-item">
-                  <span class="legend-icon mark-root"></span> Solved Headcount Root H
-                </div>
-              </div>
-              <p class="chart-note">
-                Vertical scale capped at 3.5; the extreme upper tail is truncated for readability.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <footer class="methods-note">
-        <h2>Reading these estimates</h2>
-        <p>
-          The chord-based Gini lower bound is exact for admissible convex Lorenz curves; the
-          secant-based upper endpoint is approximate. Interval membership is an internal consistency
-          check, not a confidence interval or a guarantee about the true Gini. Tail shares and
-          poverty estimates depend on the selected model. Convexity repair is best-effort and cannot
-          make inconsistent observed secants convex. Pareto fallback calibration or a manually
-          supplied exponent can break derivative continuity at the join.
+      <section id="countries" class="countries-section" aria-labelledby="countries-title">
+        <h2 id="countries-title" class="section-heading">Gini coefficients around the world</h2>
+        <p class="countries-intro">
+          To put any number from the workspace into perspective, the table below lists official Gini
+          coefficients across twelve economies—from some of the most equal to the most unequal.
+          Click <strong>Load</strong> on any row with a built-in dataset to explore its curve above.
         </p>
-      </footer>
+
+        <div class="table-responsive">
+          <table class="table countries-table">
+            <thead class="table-light">
+              <tr>
+                <th>Country / region</th>
+                <th class="text-end">Gini (0–1)</th>
+                <th>How it compares</th>
+                <th>Source &amp; year</th>
+                <th class="text-center">Explore</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Slovakia</td>
+                <td class="text-end num-cell">0.241</td>
+                <td>Very low</td>
+                <td>World Bank (~2022)</td>
+                <td class="text-center text-muted">—</td>
+              </tr>
+              <tr>
+                <td>Slovenia</td>
+                <td class="text-end num-cell">0.244</td>
+                <td>Very low</td>
+                <td>World Bank (~2022)</td>
+                <td class="text-center text-muted">—</td>
+              </tr>
+              <tr>
+                <td>Norway</td>
+                <td class="text-end num-cell">0.269</td>
+                <td>Low</td>
+                <td>World Bank (2022)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="no_wb_2022"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>EU-27 average</td>
+                <td class="text-end num-cell">0.296</td>
+                <td>Low to moderate</td>
+                <td>Eurostat EU-SILC (2022)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="eurostat_2022"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>France</td>
+                <td class="text-end num-cell">0.318</td>
+                <td>Moderate</td>
+                <td>World Bank (~2022)</td>
+                <td class="text-center text-muted">—</td>
+              </tr>
+              <tr>
+                <td>Japan</td>
+                <td class="text-end num-cell">0.323</td>
+                <td>Moderate</td>
+                <td>World Bank (~2022)</td>
+                <td class="text-center text-muted">—</td>
+              </tr>
+              <tr>
+                <td>United Kingdom</td>
+                <td class="text-end num-cell">0.331</td>
+                <td>Moderate</td>
+                <td>ONS (FYE 2023)</td>
+                <td class="text-center text-muted">—</td>
+              </tr>
+              <tr>
+                <td>Germany</td>
+                <td class="text-end num-cell">0.337</td>
+                <td>Moderate</td>
+                <td>World Bank (2022)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="de_wb_2022"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>Bulgaria</td>
+                <td class="text-end num-cell">0.384</td>
+                <td>Moderately high</td>
+                <td>NSI (2022)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="bg_nsi_2022"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>United States</td>
+                <td class="text-end num-cell">0.488 <span class="text-muted">(0.418*)</span></td>
+                <td>High</td>
+                <td>US Census CPS / WB* (2022)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="us_census_2022"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>Brazil</td>
+                <td class="text-end num-cell">0.520</td>
+                <td>High</td>
+                <td>World Bank / IBGE (2022)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="br_wb_2022"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>South Africa</td>
+                <td class="text-end num-cell">0.630</td>
+                <td>Very high</td>
+                <td>World Bank PIP (2014)</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark country-load-btn"
+                    data-load-preset="za_wb_2014"
+                  >
+                    Load
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="countries-footnote">
+          *Income definitions differ between statistical agencies. Most European and World Bank
+          estimates measure after-tax (disposable) income, whereas the US Census CPS figure (0.488)
+          measures pre-tax gross household income (the comparable World Bank after-tax figure is
+          around 0.418).
+        </p>
+      </section>
     </main>
 
-    <script src="./app/01-lorenz-model.js"></script>
-    <script src="./app/02-inequality-engine.js"></script>
-    <script src="./app/03-census-datasets.js"></script>
-    <script src="./app/04-dataset-parser.js"></script>
-    <script src="./app/05-simpsons-integrator.js"></script>
-    <script src="./app/06-cubic-spline-lorenz-curve.js"></script>
-    <script src="./app/07-special-functions.js"></script>
-    <script src="./app/08-dagum-distribution.js"></script>
-    <script src="./app/09-hybrid-lorenz-curve.js"></script>
-    <script src="./app/10-sensitivity-analyzer.js"></script>
-    <script src="./app/11-model-selection-evaluator.js"></script>
-    <script src="./app/12-presets.js"></script>
-    <script src="./app/13-lorenz-chart.js"></script>
-    <script src="./app/14-derivative-chart.js"></script>
-    <script src="./app/15-validation.js"></script>
-    <script src="./app/16-metrics-renderer.js"></script>
-    <script src="./app/17-file-ingestion.js"></script>
-    <script src="./app/18-event-handlers.js"></script>
-    <script src="./app/19-main.js"></script>
+    <footer class="site-footer">
+      <div class="container-fluid site-footer-inner">
+        <span>Inequality research workspace · Atanas Bobev · American University in Bulgaria</span>
+        <span class="footer-links">
+          <a
+            href="https://github.com/AtanasBobev/lorenz-inequality-estimation/blob/main/docs/Senior_Project_Cumulative_Draft.docx"
+            >Paper</a
+          >
+          <a href="https://github.com/AtanasBobev/lorenz-inequality-estimation">GitHub</a>
+        </span>
+      </div>
+    </footer>
+
+    <script src="./app/bundle.js"></script>
   </body>
 </html>

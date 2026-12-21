@@ -6,6 +6,7 @@ import {
   BisectionSolver,
   InequalityEngine,
   CENSUS_BENCHMARK_CATALOG,
+  INTERNATIONAL_BENCHMARK_CATALOG,
   BULGARIAN_NSI_2022,
   EUROSTAT_EU27_2022,
   US_CENSUS_CPS_2022
@@ -64,5 +65,17 @@ describe("Empirical Census Dataset Reconstruction", () => {
     expect(US_CENSUS_CPS_2022.metadata.currency).toBe("USD");
     expect(US_CENSUS_CPS_2022.dataset.meanIncome).toBe(106400);
     expect(US_CENSUS_CPS_2022.metadata.povertyLine).toBe(29678);
+  });
+
+  it("reconstructs added international datasets within Gastwirth bounds and official Gini tolerance", () => {
+    expect(INTERNATIONAL_BENCHMARK_CATALOG).toHaveLength(4);
+    for (const entry of INTERNATIONAL_BENCHMARK_CATALOG) {
+      const pchip = new PchipLorenzCurve(entry.dataset);
+      const engine = new InequalityEngine(pchip, new SimpsonsIntegrator(), new BisectionSolver());
+
+      const gini = engine.computeGini(200).giniIndex;
+      expect(Math.abs(gini - entry.metadata.officialGini)).toBeLessThan(0.035);
+      expect(engine.certifyGastwirthBounds(gini).isCertified).toBe(true);
+    }
   });
 });

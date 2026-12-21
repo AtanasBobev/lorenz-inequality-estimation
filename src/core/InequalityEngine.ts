@@ -7,8 +7,16 @@ import {
   GastwirthCertificate,
   InequalityMetrics,
   TopIncomeShares,
-  PovertyElasticities
+  PovertyElasticities,
+  FgtPovertyMetrics,
+  ExtendedInequalityIndices
 } from "./types.js";
+import {
+  computeExactGastwirthSpread,
+  computeFgtMetrics,
+  computeAtkinson,
+  computeTheilAndAtkinson
+} from "./inequalityIndices.js";
 
 export class InequalityEngine {
   private model: LorenzModel;
@@ -140,8 +148,11 @@ export class InequalityEngine {
   }
 
   // Verify whether the reconstructed Gini estimate falls within the exact chord lower bound G_L
-  // and secant-approximated upper bound Ĝ_U (an internal enclosure check on G_est, not external G*).
-  public certifyGastwirthBounds(estimatedGini?: number): GastwirthCertificate {
+  // and either the exact Gastwirth upper bound (when bracketCutoffs are provided) or the secant approximation.
+  public certifyGastwirthBounds(
+    estimatedGini?: number,
+    bracketCutoffs?: readonly number[]
+  ): GastwirthCertificate {
     const dataset = this.model.getDataset();
     const points = dataset.points;
     const bracketCount = points.length - 1;
@@ -159,11 +170,16 @@ export class InequalityEngine {
     const lowerBound = Math.max(0.0, 1.0 - 2.0 * chordArea);
 
     let maxDispersionSpread = 0.0;
-    for (let i = 0; i < bracketCount; i++) {
-      const stepWidth = points[i + 1].populationShare - points[i].populationShare;
-      const prevSlope = i > 0 ? secantSlopes[i - 1] : 0.0;
-      const nextSlope = i < bracketCount - 1 ? secantSlopes[i + 1] : secantSlopes[i] * 1.5;
-      maxDispersionSpread += 0.5 * stepWidth * stepWidth * (nextSlope - prevSlope);
+    const isUpperBoundExact = bracketCutoffs !== undefined;
+    if (bracketCutoffs !== undefined) {
+      maxDispersionSpread = computeExactGastwirthSpread(points, dataset.meanIncome, bracketCutoffs);
+    } else {
+      for (let i = 0; i < bracketCount; i++) {
+        const stepWidth = points[i + 1].populationShare - points[i].populationShare;
+        const prevSlope = i > 0 ? secantSlopes[i - 1] : 0.0;
+        const nextSlope = i < bracketCount - 1 ? secantSlopes[i + 1] : secantSlopes[i] * 1.5;
+        maxDispersionSpread += 0.5 * stepWidth * stepWidth * (nextSlope - prevSlope);
+      }
     }
 
     const upperBound = Math.min(1.0, lowerBound + maxDispersionSpread);
@@ -182,8 +198,27 @@ export class InequalityEngine {
       intervalWidth,
       estimatedGini: giniEstimate,
       isCertified,
-      maxError
+      maxError,
+      isUpperBoundExact
     };
+  }
+
+  public computeFgtPoverty(
+    povertyLine: number,
+    meanIncome?: number,
+    stepCount: number = 200
+  ): FgtPovertyMetrics {
+    const effectiveMean = meanIncome ?? this.model.getDataset().meanIncome;
+    const headcount = this.getPovertyHeadcount(povertyLine, effectiveMean);
+    return computeFgtMetrics(this.model, headcount, povertyLine, effectiveMean, stepCount);
+  }
+
+  public computeTheilIndices(stepCount: number = 200): ExtendedInequalityIndices {
+    return computeTheilAndAtkinson(this.model, stepCount);
+  }
+
+  public computeAtkinsonIndex(epsilon: number, stepCount: number = 200): number {
+    return computeAtkinson(this.model, epsilon, stepCount);
   }
 
   // Compute income shares held by standard policy brackets (top 10%/5%/1%, bottom 40%/50%, middle 40%)
@@ -270,13 +305,16 @@ export class InequalityEngine {
     const palmaRatio = this.computePalmaRatio();
     const gastwirthCertificate = this.certifyGastwirthBounds(giniResult.giniIndex);
     const topIncomeShares = this.computeTopIncomeShares();
+    const extendedIndices = this.computeTheilIndices(stepCount);
 
     let povertyHeadcount: number | undefined = undefined;
     let povertyElasticities: PovertyElasticities | undefined = undefined;
+    let fgtPoverty: FgtPovertyMetrics | undefined = undefined;
 
     if (povertyLine !== undefined) {
       povertyHeadcount = this.getPovertyHeadcount(povertyLine);
       povertyElasticities = this.computePovertyElasticities(povertyLine);
+      fgtPoverty = this.computeFgtPoverty(povertyLine, undefined, stepCount);
     }
 
     return {
@@ -289,7 +327,9 @@ export class InequalityEngine {
       povertyLine,
       gastwirthCertificate,
       topIncomeShares,
-      povertyElasticities
+      povertyElasticities,
+      fgtPoverty,
+      extendedIndices
     };
   }
 

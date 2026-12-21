@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   ParetoLorenzCurve,
   HybridLorenzCurve,
+  GeneralizedParetoLorenzCurve,
   PchipLorenzCurve,
   QuantileDataset,
   SimpsonsIntegrator
@@ -190,5 +191,93 @@ describe("HybridLorenzCurve", () => {
     };
     const clampedHybrid = new HybridLorenzCurve(steepMidDataset, { splicePoint: 0.8 });
     expect(clampedHybrid.getTailAlpha()).toBeGreaterThan(1.05);
+  });
+});
+
+describe("GeneralizedParetoLorenzCurve", () => {
+  it("preserves C0/C1 continuity, monotonicity, convexity, and matches analytical Gini", () => {
+    const pchip = new PchipLorenzCurve(decileDataset);
+    const gpc = new GeneralizedParetoLorenzCurve(decileDataset, {
+      bodyModel: pchip,
+      splicePoint: 0.8
+    });
+
+    expect(gpc.evaluate(0)).toBe(0);
+    expect(gpc.evaluate(1)).toBe(1);
+    expect(gpc.evaluate(0.8)).toBeCloseTo(pchip.evaluate(0.8), 9);
+    expect(gpc.derivative(0)).toBeCloseTo(pchip.derivative(0), 9);
+    expect(gpc.derivative(0.8 + 1e-7)).toBeCloseTo(pchip.derivative(0.8), 3);
+    expect(gpc.secondDerivative(0.5)).toBeCloseTo(pchip.secondDerivative(0.5), 9);
+    expect(gpc.secondDerivative(0.95)).toBeGreaterThan(0);
+    expect(gpc.isMonotonic(120)).toBe(true);
+    expect(gpc.isConvex(120)).toBe(true);
+
+    expect(gpc.getSplicePoint()).toBe(0.8);
+    expect(gpc.getExtremeAlpha()).toBeGreaterThan(1);
+    expect(gpc.getTransitionAlpha()).toBeGreaterThan(gpc.getExtremeAlpha());
+    expect(gpc.getMixWeight()).toBeGreaterThanOrEqual(0);
+    expect(gpc.getMixWeight()).toBeLessThanOrEqual(1);
+
+    const alphaNearSplice = gpc.localTailAlpha(0.82);
+    const alphaExtreme = gpc.localTailAlpha(0.999);
+    expect(alphaNearSplice).toBeGreaterThan(1);
+    expect(alphaExtreme).toBeLessThanOrEqual(alphaNearSplice + 1e-6);
+
+    const numGini = new SimpsonsIntegrator().integrate(gpc, 0, 1, 200).giniIndex;
+    expect(gpc.analyticalGini(200)).toBeCloseTo(numGini, 3);
+    expect(gpc.analyticalGini(201)).toBeCloseTo(numGini, 3);
+  });
+
+  it("handles explicit options, equal exponents, clamped fallbacks, and invalid arguments", () => {
+    const equalAlpha = new GeneralizedParetoLorenzCurve(decileDataset, {
+      splicePoint: 0.8,
+      extremeAlpha: 2.5,
+      transitionAlpha: 2.5
+    });
+    expect(equalAlpha.getMixWeight()).toBe(0.5);
+
+    const threeKnot: QuantileDataset = {
+      meanIncome: 10000,
+      points: [
+        { populationShare: 0, incomeShare: 0 },
+        { populationShare: 0.8, incomeShare: 0.8 },
+        { populationShare: 1.0, incomeShare: 1.0 }
+      ]
+    };
+    class FlatTop extends PchipLorenzCurve {
+      public evaluate(p: number): number {
+        return p >= 0.8 ? 1 : super.evaluate(p);
+      }
+    }
+    const flatGpc = new GeneralizedParetoLorenzCurve(threeKnot, {
+      bodyModel: new FlatTop(threeKnot)
+    });
+    expect(flatGpc.getSplicePoint()).toBe(0.8);
+    expect(flatGpc.localTailAlpha(0.95)).toBe(Number.POSITIVE_INFINITY);
+
+    const steepMid: QuantileDataset = {
+      meanIncome: 10000,
+      points: [
+        { populationShare: 0, incomeShare: 0 },
+        { populationShare: 0.4, incomeShare: 0.01 },
+        { populationShare: 0.8, incomeShare: 0.79 },
+        { populationShare: 1.0, incomeShare: 1.0 }
+      ]
+    };
+    const clampedGpc = new GeneralizedParetoLorenzCurve(steepMid, { splicePoint: 0.8 });
+    expect(clampedGpc.getExtremeAlpha()).toBeGreaterThan(1);
+
+    expect(() => new GeneralizedParetoLorenzCurve(decileDataset, { splicePoint: 0 })).toThrow(
+      /Splice point/
+    );
+    expect(() => new GeneralizedParetoLorenzCurve(decileDataset, { splicePoint: 1 })).toThrow(
+      /Splice point/
+    );
+    expect(() => new GeneralizedParetoLorenzCurve(decileDataset, { extremeAlpha: 1 })).toThrow(
+      /exponents must exceed 1/
+    );
+    expect(() => new GeneralizedParetoLorenzCurve(decileDataset, { transitionAlpha: 0.9 })).toThrow(
+      /exponents must exceed 1/
+    );
   });
 });

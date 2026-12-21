@@ -235,4 +235,31 @@ describe("ModelSelectionEvaluator - Information Criteria & Model Selection", () 
       12
     );
   });
+
+  it("performs leave-one-interior-knot-out cross-validation and validates inputs", () => {
+    const dataset = BULGARIAN_NSI_2022.dataset;
+    const cv = ModelSelectionEvaluator.crossValidateModels(dataset, [
+      { name: "PCHIP", build: (ds) => new PchipLorenzCurve(ds) },
+      { name: "Hybrid", build: (ds) => new HybridLorenzCurve(ds, { splicePoint: 0.8 }) }
+    ]);
+    expect(cv).toHaveLength(2);
+    expect(cv[0].heldOutCount).toBe(dataset.points.length - 2);
+    expect(cv[0].cvRmse).toBeLessThanOrEqual(cv[1].cvRmse);
+    expect(cv[0].maxAbsError).toBeGreaterThanOrEqual(cv[0].cvMae);
+
+    expect(ModelSelectionEvaluator.crossValidateModels(dataset, [])).toEqual([]);
+    expect(() =>
+      ModelSelectionEvaluator.crossValidateModels(
+        {
+          meanIncome: 1000,
+          points: [
+            { populationShare: 0, incomeShare: 0 },
+            { populationShare: 0.5, incomeShare: 0.2 },
+            { populationShare: 1, incomeShare: 1 }
+          ]
+        },
+        [{ name: "PCHIP", build: (ds) => new PchipLorenzCurve(ds) }]
+      )
+    ).toThrow(/at least 4 knots/);
+  });
 });

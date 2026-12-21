@@ -48,6 +48,30 @@ export interface GastwirthCertificate {
   readonly estimatedGini: number;
   readonly isCertified: boolean;
   readonly maxError: number; // Maximum distance from estimatedGini to the approximate interval endpoints
+  readonly isUpperBoundExact?: boolean; // True when exact bracket cutoffs were supplied
+}
+
+export interface FgtPovertyMetrics {
+  readonly headcount: number; // FGT_0 (H)
+  readonly povertyGap: number; // FGT_1 (PG)
+  readonly povertySeverity: number; // FGT_2 (SPG)
+  readonly povertyLine: number;
+  readonly meanIncome: number;
+}
+
+export interface ExtendedInequalityIndices {
+  readonly theilT: number; // GE(1)
+  readonly theilL: number; // GE(0) / Mean Log Deviation
+  readonly atkinsonHalf: number; // A(0.5)
+  readonly atkinsonOne: number; // A(1.0)
+}
+
+export interface LeaveOneOutCVRecord {
+  readonly modelName: string;
+  readonly heldOutCount: number;
+  readonly cvRmse: number;
+  readonly cvMae: number;
+  readonly maxAbsError: number;
 }
 
 export interface PovertyElasticities {
@@ -114,6 +138,8 @@ export interface InequalityMetrics {
   readonly gastwirthCertificate: GastwirthCertificate;
   readonly topIncomeShares?: TopIncomeShares;
   readonly povertyElasticities?: PovertyElasticities;
+  readonly fgtPoverty?: FgtPovertyMetrics;
+  readonly extendedIndices?: ExtendedInequalityIndices;
 }
 
 export interface ModelEvaluationRecord {

@@ -11,9 +11,11 @@ import {
   updateAlerts,
   renderMacroMetrics,
   renderModelSelectionTable,
+  renderLoocvTable,
   renderValidationErrorBadge,
   setStatusBadge
 } from "./metricsRenderer.js";
+import { renderInterpretation, clearInterpretation } from "./interpretationRenderer.js";
 import { bindDemoEvents } from "./eventHandlers.js";
 
 const initialPreset = loadPreset("bg_nsi_2022");
@@ -47,7 +49,13 @@ const state: AppState = {
   },
   benchmarkGini: initialPreset.benchmarkGini,
   benchmarkLabel: initialPreset.benchmarkLabel,
-  benchmarkType: initialPreset.benchmarkType
+  benchmarkType: initialPreset.benchmarkType,
+  incomeConceptLabel: initialPreset.incomeConceptLabel,
+  hoverP: null,
+  comparePresetKey: "",
+  compareModel: null,
+  compareLabel: null,
+  compareGini: null
 };
 
 const el = getDemoElements();
@@ -79,12 +87,15 @@ function recompute(): void {
     state.currentHeadcount = result.metrics.povertyHeadcount ?? 0;
 
     renderMacroMetrics(el, state, result.metrics);
+    renderInterpretation(el.outInterpretation, state, result.metrics);
 
     try {
       const msResult = evaluateModelSelection(state);
       renderModelSelectionTable(el, msResult.comparison);
+      renderLoocvTable(el, msResult.crossValidation);
     } catch (msErr: unknown) {
       el.modelSelectionTableBody?.replaceChildren();
+      el.loocvTableBody?.replaceChildren();
       if (el.badgeBestModel) {
         el.badgeBestModel.textContent =
           msErr instanceof Error ? msErr.message : "Comparison unavailable";
@@ -112,6 +123,8 @@ function clearResults(): void {
     el.outPalma,
     el.outSen,
     el.outHeadcount,
+    el.outPovertyGap,
+    el.outTheilAtkinson,
     el.outAlpha,
     el.outBenchmarkGini,
     el.outErrorGini,
@@ -121,13 +134,16 @@ function clearResults(): void {
     if (output) output.textContent = "—";
   }
   el.modelSelectionTableBody?.replaceChildren();
+  el.loocvTableBody?.replaceChildren();
   if (el.badgeBestModel) el.badgeBestModel.textContent = "Comparison unavailable";
+  clearInterpretation(el.outInterpretation);
 }
 
 function clearBenchmark(): void {
   state.benchmarkGini = null;
   state.benchmarkLabel = null;
   state.benchmarkType = null;
+  state.incomeConceptLabel = null;
   clearOptimalKnotBadge();
 }
 
@@ -192,6 +208,7 @@ function applyPreset(key: string): void {
   state.benchmarkGini = loaded.benchmarkGini;
   state.benchmarkLabel = loaded.benchmarkLabel;
   state.benchmarkType = loaded.benchmarkType;
+  state.incomeConceptLabel = loaded.incomeConceptLabel;
 
   const meanVal = String(Math.round(state.dataset.meanIncome || 10000));
   const povVal = String(Math.round(state.povertyLine));

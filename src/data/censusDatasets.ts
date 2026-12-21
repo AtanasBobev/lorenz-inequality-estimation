@@ -1,4 +1,12 @@
 import { QuantileDataset } from "../core/types.js";
+import {
+  NORWAY_WB_2022,
+  GERMANY_WB_2022,
+  BRAZIL_WB_2022,
+  SOUTH_AFRICA_WB_2014
+} from "./internationalDatasets.js";
+
+export type IncomeConcept = "equivalised_disposable" | "household_gross" | "per_capita_welfare";
 
 export interface EmpiricalCensusMetadata {
   readonly country: string;
@@ -7,6 +15,8 @@ export interface EmpiricalCensusMetadata {
   readonly officialGini: number;
   readonly povertyLine: number;
   readonly currency: string;
+  readonly incomeConcept: IncomeConcept;
+  readonly incomeConceptLabel: string;
   readonly notes: string;
 }
 
@@ -24,6 +34,8 @@ export const BULGARIAN_NSI_2022: CensusBenchmarkEntry = {
     officialGini: 0.384,
     povertyLine: 3092,
     currency: "EUR",
+    incomeConcept: "equivalised_disposable",
+    incomeConceptLabel: "After-tax (equivalised disposable) income",
     notes: "Official NSI Household Budget Survey 2022 decile dataset (EUR equivalents)."
   },
   dataset: {
@@ -53,6 +65,8 @@ export const BULGARIAN_NSI_QUINTILES_2022: CensusBenchmarkEntry = {
     officialGini: 0.384,
     povertyLine: 3092,
     currency: "EUR",
+    incomeConcept: "equivalised_disposable",
+    incomeConceptLabel: "After-tax (equivalised disposable) income",
     notes: "Aggregated 5-quintile format from summary statistical yearbooks (EUR equivalents)."
   },
   dataset: {
@@ -77,6 +91,8 @@ export const EUROSTAT_EU27_2022: CensusBenchmarkEntry = {
     officialGini: 0.296,
     povertyLine: 12300,
     currency: "EUR (PPS)",
+    incomeConcept: "equivalised_disposable",
+    incomeConceptLabel: "After-tax (equivalised disposable) income",
     notes: "Pan-European living conditions survey (EU-SILC)."
   },
   dataset: {
@@ -106,6 +122,8 @@ export const US_CENSUS_CPS_2022: CensusBenchmarkEntry = {
     officialGini: 0.488,
     povertyLine: 29678,
     currency: "USD",
+    incomeConcept: "household_gross",
+    incomeConceptLabel: "Pre-tax (gross) household income",
     notes:
       "Current Population Survey Annual Social and Economic Supplement (CPS ASEC) 2022 (USD; 4-person poverty threshold: $29,678)."
   },
@@ -132,5 +150,9 @@ export const CENSUS_BENCHMARK_CATALOG: readonly CensusBenchmarkEntry[] = [
   BULGARIAN_NSI_2022,
   BULGARIAN_NSI_QUINTILES_2022,
   EUROSTAT_EU27_2022,
-  US_CENSUS_CPS_2022
+  US_CENSUS_CPS_2022,
+  NORWAY_WB_2022,
+  GERMANY_WB_2022,
+  BRAZIL_WB_2022,
+  SOUTH_AFRICA_WB_2014
 ];

@@ -237,4 +237,79 @@ p,marginal_share
     const report = validateQuantilePoints(repaired);
     expect(report.isValid).toBe(true);
   });
+
+  it("parses income-bracket tables with closed and open-ended top brackets", () => {
+    const bracketCsv = [
+      "lower,upper,count,mean",
+      "0,10000,40,6000",
+      "10000,25000,40,17000",
+      "25000,Inf,20,50000",
+      "short_row"
+    ].join("\n");
+    const parsed = DatasetParser.parseBracketTable(bracketCsv, { name: "Brackets" });
+    expect(parsed.p).toHaveLength(4);
+    expect(parsed.L[3]).toBe(1);
+    expect(parsed.bracketCutoffs).toEqual([0, 10000, 25000, Infinity]);
+    expect(parsed.meanIncome).toBeCloseTo(19200, 4);
+
+    // 3-column closed brackets using midpoint means
+    const midpointCsv = "0,10000,50\n10000,30000,50";
+    const midParsed = DatasetParser.parseBracketTable(midpointCsv);
+    expect(midParsed.meanIncome).toBeCloseTo(12500, 4);
+
+    // Error paths
+    expect(() => DatasetParser.parseBracketTable("0,10000,50")).toThrow(/at least two/);
+    expect(() => DatasetParser.parseBracketTable("0,10000,50\nshort")).toThrow(/Insufficient/);
+    expect(() => DatasetParser.parseBracketTable("10000,5000,50\n20000,30000,50")).toThrow(
+      /Invalid bracket bounds/
+    );
+    expect(() => DatasetParser.parseBracketTable("0,10000,0\n10000,20000,50")).toThrow(
+      /Invalid bracket count/
+    );
+    expect(() => DatasetParser.parseBracketTable("0,10000,50,-5\n10000,20000,50,15000")).toThrow(
+      /Invalid bracket mean/
+    );
+    expect(() => DatasetParser.parseBracketTable("0,10000,50\n10000,+,50")).toThrow(
+      /Open-ended bracket/
+    );
+    expect(() => DatasetParser.parseBracketTable("10000,20000,50\n5000,15000,50")).toThrow(
+      /non-decreasing/
+    );
+    // Zero total income corner
+    const zeroIncome = DatasetParser.parseBracketTable("0,0,50\n0,0,50");
+    expect(zeroIncome.L[2]).toBe(1);
+  });
+
+  it("parses World Bank WDI indicator rows and D1..D10 / Q1..Q5 share tables", () => {
+    const wbCsv = [
+      "SI.DST.FRST.10,3.6",
+      "SI.DST.FRST.20,9.1",
+      "SI.DST.02ND.20,14.3",
+      "SI.DST.03RD.20,17.9",
+      "SI.DST.04TH.20,22.9",
+      "SI.DST.05TH.20,35.8",
+      "SI.DST.10TH.10,21.6",
+      "ignored"
+    ].join("\n");
+    const norway = DatasetParser.parseWorldBankCsv(wbCsv, { name: "Norway WB" });
+    expect(norway.p).toEqual([0, 0.1, 0.2, 0.4, 0.6, 0.8, 0.9, 1]);
+    expect(norway.L[1]).toBeCloseTo(0.036, 6);
+    expect(norway.L[6]).toBeCloseTo(0.784, 6);
+
+    const qOnlyCsv = "Q1,0.10\nQ2,0.15\nQ3,0.19\nQ4,0.23\nQ5,0.33";
+    const qOnly = DatasetParser.parseWorldBankCsv(qOnlyCsv);
+    expect(qOnly.p).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1]);
+
+    const dCsv = "D1,2\nD2,4\nD3,5\nD4,6\nD5,7\nD6,9\nD7,11\nD8,13\nD9,17\nD10,26";
+    const dec = DatasetParser.parseWorldBankCsv(dCsv);
+    expect(dec.p).toHaveLength(11);
+    expect(dec.L[10]).toBe(1);
+
+    const dUnitCsv =
+      "D1,0.02\nD2,0.04\nD3,0.05\nD4,0.06\nD5,0.07\nD6,0.09\nD7,0.11\nD8,0.13\nD9,0.17\nD10,0.26";
+    const decUnit = DatasetParser.parseWorldBankCsv(dUnitCsv);
+    expect(decUnit.L[1]).toBeCloseTo(0.02, 6);
+
+    expect(() => DatasetParser.parseWorldBankCsv("FOO,1\nBAR,2")).toThrow(/Unrecognized/);
+  });
 });

@@ -1,4 +1,10 @@
-import { HybridLorenzCurve, InequalityMetrics, ModelEvaluationRecord } from "../../src/index.js";
+import {
+  HybridLorenzCurve,
+  GeneralizedParetoLorenzCurve,
+  InequalityMetrics,
+  ModelEvaluationRecord,
+  LeaveOneOutCVRecord
+} from "../../src/index.js";
 import { DemoElements } from "./domElements.js";
 import { AppState } from "./types.js";
 
@@ -18,17 +24,27 @@ function createTableCell(text: string, className: string): HTMLTableCellElement 
   return cell;
 }
 
+export function showInlineError(el: DemoElements, label: string, message: string): void {
+  if (!el.alertContainer || !el.alertContent) return;
+  el.alertContent.replaceChildren();
+  appendAlertLine(el.alertContent, label, message);
+  el.alertContainer.style.display = "block";
+}
+
 export function updateModelDescription(el: DemoElements, state: AppState): void {
   if (!el.modelDescription) return;
   if (state.modelType === "hybrid") {
     el.modelDescription.textContent =
-      "PCHIP body with a calibrated Pareto tail. C^1 continuity holds for admissible, unclamped calibration; fallback exponents may introduce a derivative jump.";
+      "Draws a smooth, steady curve through most income groups, then adds a standard top-earner tail (Pareto model) for the highest incomes. Usually the two pieces join seamlessly; if the top bracket rises very sharply, a safe fallback can leave a small bend where they meet.";
+  } else if (state.modelType === "gpc") {
+    el.modelDescription.textContent =
+      "Draws the same steady main curve, then blends two Pareto tails above p* so the top-earner exponent can gradually thicken toward the very richest households.";
   } else if (state.modelType === "pchip") {
     el.modelDescription.textContent =
-      "Shape-preserving piecewise cubic Hermite interpolating polynomial (PCHIP) with harmonic slope weighting and iterative convexity cone projection.";
+      "Draws a smooth curve through every data point without artificial waves, keeping incomes rising steadily from poorest to richest.";
   } else {
     el.modelDescription.textContent =
-      "Natural C^2 cubic spline: smooth twice-differentiable polynomial solved via Thomas algorithm. May exhibit oscillatory overshoot on coarse data.";
+      "Fits a classic smooth polynomial curve through all points. It looks very smooth, but when a table has only a few groups it can occasionally overshoot between points.";
   }
 }
 
@@ -126,6 +142,12 @@ export function renderMacroMetrics(
   state: AppState,
   metrics: InequalityMetrics
 ): void {
+  if (el.datasetConcept) {
+    el.datasetConcept.textContent = state.incomeConceptLabel
+      ? `Income basis: ${state.incomeConceptLabel}`
+      : "Custom user dataset (income basis unspecified)";
+  }
+
   if (el.outGini) el.outGini.textContent = metrics.giniIndex.toFixed(4);
   if (el.outGastwirth) {
     el.outGastwirth.textContent = `[${state.currentGastwirth.lowerBound.toFixed(4)}, ${state.currentGastwirth.upperBound.toFixed(4)}]`;
@@ -139,9 +161,24 @@ export function renderMacroMetrics(
   if (el.outHeadcount) {
     el.outHeadcount.textContent = `${(state.currentHeadcount * 100).toFixed(1)}%`;
   }
+  if (el.outPovertyGap) {
+    el.outPovertyGap.textContent = metrics.fgtPoverty
+      ? `${(metrics.fgtPoverty.povertyGap * 100).toFixed(1)}% (FGT₂: ${(metrics.fgtPoverty.povertySeverity * 100).toFixed(1)}%)`
+      : "—";
+  }
+  if (el.outTheilAtkinson) {
+    el.outTheilAtkinson.textContent = metrics.extendedIndices
+      ? `${metrics.extendedIndices.theilT.toFixed(3)} / ${metrics.extendedIndices.atkinsonHalf.toFixed(3)}`
+      : "—";
+  }
   if (el.outAlpha) {
     if (state.modelType === "hybrid" && state.currentModel instanceof HybridLorenzCurve) {
       el.outAlpha.textContent = state.currentModel.getTailAlpha().toFixed(2);
+    } else if (
+      state.modelType === "gpc" &&
+      state.currentModel instanceof GeneralizedParetoLorenzCurve
+    ) {
+      el.outAlpha.textContent = `${state.currentModel.localTailAlpha(state.splicingThreshold).toFixed(2)} → ${state.currentModel.getExtremeAlpha().toFixed(2)}`;
     } else {
       el.outAlpha.textContent = "N/A";
     }
@@ -223,27 +260,39 @@ export function renderModelSelectionTable(
         nameCell.appendChild(document.createTextNode(" "));
         const badge = document.createElement("span");
         badge.className = "badge badge-secondary ms-1";
-        badge.style.fontSize = "0.62rem";
         badge.textContent = "Lowest AICc";
         nameCell.appendChild(badge);
       }
 
       tr.appendChild(nameCell);
-      tr.appendChild(createTableCell(String(rec.parameterCount), "text-center font-monospace"));
-      tr.appendChild(
-        createTableCell(`${(rec.rmse * 10000).toFixed(2)}‱`, "text-end font-monospace")
-      );
-      tr.appendChild(createTableCell(rec.logLikelihood.toFixed(2), "text-end font-monospace"));
-      tr.appendChild(createTableCell(rec.aicc.toFixed(2), "text-end font-monospace"));
-      tr.appendChild(createTableCell(deltaAicStr, "text-end font-monospace"));
-      tr.appendChild(createTableCell(weightPct, "text-end font-monospace"));
-      tr.appendChild(createTableCell(evidenceStr, "text-end font-monospace"));
+      tr.appendChild(createTableCell(String(rec.parameterCount), "text-center"));
+      tr.appendChild(createTableCell(`${(rec.rmse * 10000).toFixed(2)}‱`, "text-end"));
+      tr.appendChild(createTableCell(rec.logLikelihood.toFixed(2), "text-end"));
+      tr.appendChild(createTableCell(rec.aicc.toFixed(2), "text-end"));
+      tr.appendChild(createTableCell(deltaAicStr, "text-end"));
+      tr.appendChild(createTableCell(weightPct, "text-end"));
+      tr.appendChild(createTableCell(evidenceStr, "text-end"));
       el.modelSelectionTableBody.appendChild(tr);
     }
   }
 
   if (el.badgeBestModel && comparison.length > 0) {
     const best = comparison[0];
-    el.badgeBestModel.textContent = `Lowest In-Sample AICc: ${best.modelName} (wᵢ = ${(best.akaikeWeight * 100).toFixed(1)}%)`;
+    el.badgeBestModel.textContent = `Lowest in-sample AICc: ${best.modelName} (wᵢ = ${(best.akaikeWeight * 100).toFixed(1)}%)`;
   }
+}
+
+export function renderLoocvTable(el: DemoElements, records: readonly LeaveOneOutCVRecord[]): void {
+  if (!el.loocvTableBody) return;
+  el.loocvTableBody.replaceChildren();
+  records.forEach((rec, idx) => {
+    const tr = document.createElement("tr");
+    if (idx === 0) tr.className = "best-model-row";
+    tr.appendChild(createTableCell(rec.modelName, "model-name"));
+    tr.appendChild(createTableCell(String(rec.heldOutCount), "text-center"));
+    tr.appendChild(createTableCell(`${(rec.cvRmse * 100).toFixed(3)}%`, "text-end"));
+    tr.appendChild(createTableCell(`${(rec.cvMae * 100).toFixed(3)}%`, "text-end"));
+    tr.appendChild(createTableCell(`${(rec.maxAbsError * 100).toFixed(3)}%`, "text-end"));
+    el.loocvTableBody!.appendChild(tr);
+  });
 }

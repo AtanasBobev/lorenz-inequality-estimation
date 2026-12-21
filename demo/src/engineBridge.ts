@@ -3,13 +3,15 @@ import {
   CubicSplineLorenzCurve,
   PchipLorenzCurve,
   HybridLorenzCurve,
+  GeneralizedParetoLorenzCurve,
   SimpsonsIntegrator,
   NewtonRaphsonSolver,
   InequalityEngine,
   InequalityMetrics,
   ModelSelectionEvaluator,
   ModelEvaluationRecord,
-  KnotOptimizationResult
+  KnotOptimizationResult,
+  LeaveOneOutCVRecord
 } from "../../src/index.js";
 import { AppState } from "./types.js";
 
@@ -21,6 +23,7 @@ export interface EvaluationResult {
 export interface ModelSelectionResult {
   comparison: ModelEvaluationRecord[];
   knotOptimization: KnotOptimizationResult;
+  crossValidation: LeaveOneOutCVRecord[];
 }
 
 export function evaluateInequality(state: AppState): EvaluationResult {
@@ -34,6 +37,11 @@ export function evaluateInequality(state: AppState): EvaluationResult {
     baseSpline = new PchipLorenzCurve(state.dataset);
     if (state.modelType === "hybrid") {
       model = new HybridLorenzCurve(state.dataset, {
+        bodyModel: baseSpline,
+        splicePoint: state.splicingThreshold
+      });
+    } else if (state.modelType === "gpc") {
+      model = new GeneralizedParetoLorenzCurve(state.dataset, {
         bodyModel: baseSpline,
         splicePoint: state.splicingThreshold
       });
@@ -58,12 +66,21 @@ export function evaluateModelSelection(state: AppState): ModelSelectionResult {
     bodyModel: pchip,
     splicePoint: state.splicingThreshold
   });
+  const gpc = new GeneralizedParetoLorenzCurve(state.dataset, {
+    bodyModel: pchip,
+    splicePoint: state.splicingThreshold
+  });
 
   const candidates = [
     {
-      name: `Proposed Hybrid (p* = ${state.splicingThreshold.toFixed(2)})`,
+      name: `Hybrid Pareto (p* = ${state.splicingThreshold.toFixed(2)})`,
       model: hybrid,
       parameterCount: 3
+    },
+    {
+      name: `Generalized Pareto (p* = ${state.splicingThreshold.toFixed(2)})`,
+      model: gpc,
+      parameterCount: 4
     },
     {
       name: "Monotone PCHIP Spline",
@@ -84,5 +101,27 @@ export function evaluateModelSelection(state: AppState): ModelSelectionResult {
     bodyModelType: "pchip"
   });
 
-  return { comparison, knotOptimization };
+  const crossValidation =
+    state.dataset.points.length >= 4
+      ? ModelSelectionEvaluator.crossValidateModels(state.dataset, [
+          {
+            name: "Hybrid Pareto",
+            build: (ds) =>
+              new HybridLorenzCurve(ds, {
+                splicePoint: Math.min(0.95, state.splicingThreshold)
+              })
+          },
+          {
+            name: "Generalized Pareto",
+            build: (ds) =>
+              new GeneralizedParetoLorenzCurve(ds, {
+                splicePoint: Math.min(0.95, state.splicingThreshold)
+              })
+          },
+          { name: "Monotone PCHIP", build: (ds) => new PchipLorenzCurve(ds) },
+          { name: "Natural Cubic", build: (ds) => new CubicSplineLorenzCurve(ds) }
+        ])
+      : [];
+
+  return { comparison, knotOptimization, crossValidation };
 }

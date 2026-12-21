@@ -13,8 +13,11 @@ export interface ParseOptions {
   meanIncome?: number;
 }
 
+export interface BracketDatasetResult extends QuantileData {
+  bracketCutoffs: number[];
+}
+
 // Parse CSV, TSV, semicolon-delimited, or JSON quantile tables into validated Lorenz knots
-// TODO: Support multi-column SDMX-JSON payloads directly from Eurostat and World Bank APIs
 export class DatasetParser {
   static parseDelimited(text: string, options: ParseOptions = {}): QuantileData {
     const nonEmptyLines = text
@@ -226,6 +229,195 @@ export class DatasetParser {
       null,
       2
     );
+  }
+
+  // Parse 3- or 4-column income-bracket CSV/TSV: lower,upper,count[,mean]
+  // Upper bound may be Inf, Infinity, +, or empty for an open-ended top bracket.
+  static parseBracketTable(text: string, options: ParseOptions = {}): BracketDatasetResult {
+    const lines = text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith("#") && !line.startsWith("//"));
+
+    if (lines.length < 2) {
+      throw new Error("Bracket table must contain at least two brackets.");
+    }
+
+    const delimiter = this.detectDelimiter(lines[0]);
+    const headerTokens = lines[0].split(delimiter).map((t) => t.trim().toLowerCase());
+    const startIdx = isNaN(parseFloat(headerTokens[0])) ? 1 : 0;
+
+    const lowers: number[] = [];
+    const uppers: number[] = [];
+    const counts: number[] = [];
+    const means: number[] = [];
+
+    for (let i = startIdx; i < lines.length; i++) {
+      const tokens = lines[i].split(delimiter).map((t) => t.trim());
+      if (tokens.length < 3) continue;
+
+      const lower = parseFloat(tokens[0]);
+      const rawUpper = tokens[1].toLowerCase();
+      const upper =
+        rawUpper === "" || rawUpper === "+" || rawUpper === "inf" || rawUpper === "infinity"
+          ? Number.POSITIVE_INFINITY
+          : parseFloat(tokens[1]);
+      const count = parseFloat(tokens[2]);
+
+      if (!Number.isFinite(lower) || lower < 0 || Number.isNaN(upper) || upper < lower) {
+        throw new Error(`Invalid bracket bounds on line ${i + 1}: "${lines[i]}"`);
+      }
+      if (!Number.isFinite(count) || count <= 0) {
+        throw new Error(`Invalid bracket count on line ${i + 1}: "${lines[i]}"`);
+      }
+
+      let bracketMean: number;
+      if (tokens.length >= 4 && tokens[3] !== "") {
+        bracketMean = parseFloat(tokens[3]);
+        if (!Number.isFinite(bracketMean) || bracketMean < 0) {
+          throw new Error(`Invalid bracket mean on line ${i + 1}: "${lines[i]}"`);
+        }
+      } else if (Number.isFinite(upper)) {
+        bracketMean = 0.5 * (lower + upper);
+      } else {
+        throw new Error(`Open-ended bracket on line ${i + 1} requires an explicit mean income.`);
+      }
+
+      lowers.push(lower);
+      uppers.push(upper);
+      counts.push(count);
+      means.push(bracketMean);
+    }
+
+    if (lowers.length < 2) {
+      throw new Error("Insufficient valid brackets parsed from input table.");
+    }
+
+    for (let i = 1; i < lowers.length; i++) {
+      if (lowers[i] < lowers[i - 1]) {
+        throw new Error(`Bracket lower bounds must be non-decreasing at bracket ${i + 1}.`);
+      }
+    }
+
+    const totalCount = counts.reduce((acc, c) => acc + c, 0);
+    const totalIncome = counts.reduce((acc, c, i) => acc + c * means[i], 0);
+    const meanIncome = totalIncome / totalCount;
+
+    const p: number[] = [0];
+    const L: number[] = [0];
+    const bracketCutoffs: number[] = [lowers[0]];
+    let cumCount = 0;
+    let cumIncome = 0;
+
+    for (let i = 0; i < lowers.length; i++) {
+      cumCount += counts[i];
+      cumIncome += counts[i] * means[i];
+      p.push(cumCount / totalCount);
+      L.push(totalIncome > 0 ? cumIncome / totalIncome : 0);
+      bracketCutoffs.push(uppers[i]);
+    }
+    p[p.length - 1] = 1;
+    L[L.length - 1] = 1;
+
+    const validated = this.validateQuantiles({
+      p,
+      L,
+      name: options.name ?? "Income Bracket Dataset",
+      meanIncome: options.meanIncome ?? meanIncome
+    });
+
+    return { ...validated, bracketCutoffs };
+  }
+
+  // Parse World Bank WDI indicator rows (SI.DST.*) or labeled D1..D10 / Q1..Q5 share tables
+  static parseWorldBankCsv(text: string, options: ParseOptions = {}): QuantileData {
+    const lines = text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith("#"));
+
+    const values = new Map<string, number>();
+    for (const line of lines) {
+      const delimiter = this.detectDelimiter(line);
+      const tokens = line.split(delimiter).map((t) => t.trim().replace(/^"|"$/g, ""));
+      if (tokens.length < 2) continue;
+      const key = tokens[0].toUpperCase();
+      const rawVal = this.parseNumericToken(tokens[1]);
+      if (!Number.isNaN(rawVal)) {
+        values.set(key, rawVal);
+      }
+    }
+
+    const qKeys = [
+      ["SI.DST.FRST.20", "Q1"],
+      ["SI.DST.02ND.20", "Q2"],
+      ["SI.DST.03RD.20", "Q3"],
+      ["SI.DST.04TH.20", "Q4"],
+      ["SI.DST.05TH.20", "Q5"]
+    ];
+    const dKeys = Array.from({ length: 10 }, (_, idx) => `D${idx + 1}`);
+
+    const readKey = (candidates: string[]): number | undefined => {
+      for (const c of candidates) {
+        if (values.has(c)) return values.get(c);
+      }
+      return undefined;
+    };
+
+    const rawP: number[] = [];
+    const rawS: number[] = [];
+
+    if (dKeys.every((k) => values.has(k))) {
+      for (let i = 0; i < 10; i++) {
+        rawP.push((i + 1) / 10);
+        rawS.push(values.get(dKeys[i])!);
+      }
+    } else if (qKeys.every((group) => readKey(group) !== undefined)) {
+      const d1 = values.get("SI.DST.FRST.10") ?? values.get("D1");
+      const d10 = values.get("SI.DST.10TH.10") ?? values.get("D10");
+      const qVals = qKeys.map((g) => readKey(g)!);
+      const scale = qVals.reduce((a, b) => a + b, 0) > 1.5 ? 100 : 1;
+      const normQ = qVals.map((v) => v / scale);
+
+      if (d1 !== undefined) {
+        rawP.push(0.1);
+        rawS.push(d1 / scale);
+      }
+      rawP.push(0.2, 0.4, 0.6, 0.8);
+      rawS.push(
+        normQ[0],
+        normQ[0] + normQ[1],
+        normQ[0] + normQ[1] + normQ[2],
+        normQ[0] + normQ[1] + normQ[2] + normQ[3]
+      );
+      if (d10 !== undefined) {
+        rawP.push(0.9);
+        rawS.push(1 - d10 / scale);
+      }
+      rawP.push(1.0);
+      rawS.push(1.0);
+      return this.validateQuantiles({
+        p: rawP,
+        L: rawS,
+        name: options.name ?? "World Bank Distribution",
+        meanIncome: options.meanIncome
+      });
+    } else {
+      throw new Error(
+        "Unrecognized World Bank or quantile share table. Expected SI.DST.* indicators, Q1..Q5, or D1..D10."
+      );
+    }
+
+    const scale = rawS.reduce((a, b) => a + b, 0) > 1.5 ? 100 : 1;
+    const cumL = this.cumulativeSum(rawS.map((v) => v / scale));
+    cumL[cumL.length - 1] = 1;
+
+    return this.validateQuantiles({
+      p: rawP,
+      L: cumL,
+      name: options.name ?? "World Bank Distribution",
+      meanIncome: options.meanIncome
+    });
   }
 
   private static detectDelimiter(line: string): string {

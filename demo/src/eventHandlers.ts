@@ -1,8 +1,11 @@
-import { evaluateModelSelection } from "./engineBridge.js";
+import { DatasetParser } from "../../src/index.js";
+import { evaluateInequality, evaluateModelSelection } from "./engineBridge.js";
 import { renderLorenzChart } from "./charts/lorenzChart.js";
 import { renderDerivativeChart } from "./charts/derivativeChart.js";
 import { setupFileInput, parseRawContent } from "./fileIngestion.js";
 import { autoRepairQuantiles } from "./validation.js";
+import { showInlineError } from "./metricsRenderer.js";
+import { loadPreset } from "./presets.js";
 import { DemoElements } from "./domElements.js";
 import { AppState, ModelType } from "./types.js";
 
@@ -15,6 +18,66 @@ export interface EventHandlerCallbacks {
   readonly clearBenchmark: () => void;
 }
 
+function updateHoverReadout(el: DemoElements, state: AppState): void {
+  if (!el.chartHoverReadout) return;
+  if (
+    state.hoverP === undefined ||
+    state.hoverP === null ||
+    !state.currentModel ||
+    !state.validation.isValid
+  ) {
+    el.chartHoverReadout.textContent = "Hover over either chart to inspect values at any point.";
+    return;
+  }
+  const p = state.hoverP;
+  const L = state.currentModel.evaluate(p);
+  const y =
+    state.currentModel.derivative(Math.min(0.999, Math.max(0.001, p))) * state.dataset.meanIncome;
+  let text = `p = ${(p * 100).toFixed(1)}% · L(p) = ${(L * 100).toFixed(1)}% · y(p) ≈ ${Math.round(y).toLocaleString()} ${state.currency}`;
+  if (state.compareModel) {
+    const cmpL = state.compareModel.evaluate(p);
+    text += ` · ${state.compareLabel ?? "Compare"}: ${(cmpL * 100).toFixed(1)}%`;
+  }
+  el.chartHoverReadout.textContent = text;
+}
+
+function updateComparisonState(el: DemoElements, state: AppState, key: string): void {
+  state.comparePresetKey = key;
+  if (!key) {
+    state.compareModel = null;
+    state.compareLabel = null;
+    state.compareGini = null;
+    if (el.compareLegendItem) el.compareLegendItem.style.display = "none";
+    return;
+  }
+  const loaded = loadPreset(key);
+  const evalState: AppState = {
+    ...state,
+    dataset: {
+      meanIncome: loaded.dataset.meanIncome,
+      points: loaded.dataset.points.map((pt) => ({ ...pt }))
+    },
+    splicingThreshold:
+      loaded.dataset.points.length >= 3
+        ? Math.max(
+            0.6,
+            Math.min(0.95, loaded.dataset.points[loaded.dataset.points.length - 2].populationShare)
+          )
+        : 0.8
+  };
+  const cmp = evaluateInequality(evalState);
+  state.compareModel = cmp.model;
+  state.compareLabel = loaded.benchmarkLabel ?? key;
+  state.compareGini = cmp.metrics.giniIndex;
+  if (el.compareLegendItem) {
+    el.compareLegendItem.style.display = "inline-flex";
+    const labelSpan = el.compareLegendItem.querySelector("span:last-child");
+    if (labelSpan) {
+      labelSpan.textContent = `${state.compareLabel} (Gini ${cmp.metrics.giniIndex.toFixed(3)})`;
+    }
+  }
+}
+
 export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandlerCallbacks): void {
   if (el.selectPreset) {
     const onPreset = () => cb.applyPreset(el.selectPreset!.value);
@@ -22,9 +85,20 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
     el.selectPreset.addEventListener("input", onPreset);
   }
 
+  if (el.selectComparePreset) {
+    el.selectComparePreset.addEventListener("change", () => {
+      updateComparisonState(el, state, el.selectComparePreset!.value);
+      renderLorenzChart(el.canvasLorenz, state);
+      updateHoverReadout(el, state);
+    });
+  }
+
   if (el.selectModelType) {
     el.selectModelType.addEventListener("change", (e: Event) => {
       state.modelType = (e.target as HTMLSelectElement).value as ModelType;
+      if (state.comparePresetKey) {
+        updateComparisonState(el, state, state.comparePresetKey);
+      }
       cb.recompute();
     });
   }
@@ -118,14 +192,10 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
       cb.recompute();
 
       const btn = el.btnAutoRepair!;
-      const origText = btn.textContent || "Auto-Repair Knots";
+      const origText = btn.textContent || "Auto-repair table";
       btn.textContent = "Repaired";
-      btn.classList.add("btn-outline-light");
-      btn.classList.remove("btn-dark");
       setTimeout(() => {
         btn.textContent = origText;
-        btn.classList.remove("btn-outline-light");
-        btn.classList.add("btn-dark");
       }, 1200);
     });
   }
@@ -151,17 +221,14 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
           meanIncome: res.dataset.meanIncome,
           points: res.dataset.points.map((pt) => ({ ...pt }))
         };
-        state.benchmarkGini = null;
-        state.benchmarkLabel = null;
-        state.benchmarkType = null;
+        cb.clearBenchmark();
         if (el.boxPasteArea) el.boxPasteArea.style.display = "none";
         if (el.btnTogglePaste) el.btnTogglePaste.textContent = "Paste data";
         el.btnTogglePaste?.setAttribute("aria-expanded", "false");
-        cb.clearOptimalKnotBadge();
         cb.updateTable();
         cb.recompute();
       } else {
-        alert("Failed to parse content: " + (res.errorMessage || "Unknown error."));
+        showInlineError(el, "Paste error:", res.errorMessage || "Could not parse pasted data.");
       }
     });
   }
@@ -171,18 +238,15 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
     () => state.dataset.meanIncome || 10000,
     (res) => {
       if (res.success && res.dataset) {
-        cb.clearOptimalKnotBadge();
+        cb.clearBenchmark();
         state.dataset = {
           meanIncome: res.dataset.meanIncome,
           points: res.dataset.points.map((pt) => ({ ...pt }))
         };
-        state.benchmarkGini = null;
-        state.benchmarkLabel = null;
-        state.benchmarkType = null;
         cb.updateTable();
         cb.recompute();
       } else {
-        alert("File error: " + (res.errorMessage || "Could not read data."));
+        showInlineError(el, "File error:", res.errorMessage || "Could not read file.");
       }
     }
   );
@@ -194,19 +258,79 @@ export function bindDemoEvents(el: DemoElements, state: AppState, cb: EventHandl
         const optKnot = msResult.knotOptimization.optimalKnot;
         cb.syncSplicingThreshold(optKnot);
         if (el.badgeOptimalKnot) {
-          el.badgeOptimalKnot.textContent = `Optimal p* = ${optKnot.toFixed(2)} | Score ${msResult.knotOptimization.minScore.toFixed(1)}, α = ${msResult.knotOptimization.optimalAlpha.toFixed(2)}`;
+          el.badgeOptimalKnot.textContent = `Suggested p* = ${optKnot.toFixed(2)} (α = ${msResult.knotOptimization.optimalAlpha.toFixed(2)})`;
           el.badgeOptimalKnot.style.display = "inline-block";
         }
         cb.recompute();
       } catch (optErr) {
         console.error("Auto knot selection failed:", optErr);
         cb.clearOptimalKnotBadge();
-        alert(
-          optErr instanceof Error ? optErr.message : "Could not select an admissible splice knot."
+        showInlineError(
+          el,
+          "Join-point error:",
+          optErr instanceof Error ? optErr.message : "Could not suggest a valid join point p*."
         );
       }
     });
   }
+
+  if (el.btnExportCsv) {
+    el.btnExportCsv.addEventListener("click", () => {
+      const csv = DatasetParser.toCsv({
+        p: state.dataset.points.map((pt) => pt.populationShare),
+        L: state.dataset.points.map((pt) => pt.incomeShare),
+        name: state.benchmarkLabel ?? "lorenz_data"
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "lorenz_quantiles.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  if (el.btnExportPng && el.canvasLorenz) {
+    el.btnExportPng.addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = el.canvasLorenz!.toDataURL("image/png");
+      a.download = "lorenz_curve.png";
+      a.click();
+    });
+  }
+
+  const bindHover = (canvas: HTMLCanvasElement | null) => {
+    if (!canvas) return;
+    canvas.addEventListener("pointermove", (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const p = (e.clientX - rect.left - 52) / Math.max(1, rect.width - 80);
+      state.hoverP = p >= 0 && p <= 1 ? p : null;
+      renderLorenzChart(el.canvasLorenz, state);
+      renderDerivativeChart(el.canvasDerivative, state);
+      updateHoverReadout(el, state);
+    });
+    canvas.addEventListener("pointerleave", () => {
+      state.hoverP = null;
+      renderLorenzChart(el.canvasLorenz, state);
+      renderDerivativeChart(el.canvasDerivative, state);
+      updateHoverReadout(el, state);
+    });
+  };
+  bindHover(el.canvasLorenz);
+  bindHover(el.canvasDerivative);
+
+  document.addEventListener("click", (e: MouseEvent) => {
+    const target = e.target as HTMLElement | null;
+    const loadBtn = target?.closest("[data-load-preset]") as HTMLElement | null;
+    const presetKey = loadBtn?.dataset.loadPreset;
+    if (!presetKey) return;
+    if (el.selectPreset) {
+      el.selectPreset.value = presetKey;
+    }
+    cb.applyPreset(presetKey);
+    document.getElementById("workspace")?.scrollIntoView({ behavior: "smooth" });
+  });
 
   window.addEventListener("resize", () => {
     renderLorenzChart(el.canvasLorenz, state);
