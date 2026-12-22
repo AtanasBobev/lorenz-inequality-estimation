@@ -1,0 +1,363 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{balance}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Continuous Lorenz Curve Reconstruction and Upper-Tail Inequality Estimation from Grouped Census Data}
+
+\author{
+\IEEEauthorblockN{Atanas Bobev}
+\IEEEauthorblockA{\textit{Computer Science Department} \\
+\textit{American University in Bulgaria}\\
+Blagoevgrad, Bulgaria \\
+bobevatanas@gmail.com}
+\and
+\IEEEauthorblockN{Narasimha Rao Vajjhala}
+\IEEEauthorblockA{\textit{Computer Science Department} \\
+\textit{American University in Bulgaria}\\
+Blagoevgrad, Bulgaria \\
+nrao@aubg.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+National statistical agencies commonly release household income distributions as grouped quantile tables rather than individual records to protect privacy and satisfy disclosure rules. Connecting those discrete points with straight lines produces a convenient lower bound on the Gini coefficient, yet it systematically understates inequality and discards all information inside the poorest and richest brackets. Global polynomials and unconstrained cubic splines avoid corners but either oscillate near the endpoints or flatten the upper tail where top incomes accelerate. This paper presents a zero-dependency, browser-native TypeScript framework that reconstructs continuous Lorenz curves from grouped observations by coupling a convexity-repaired Fritsch--Carlson piecewise cubic Hermite (PCHIP) interior with a closed-form Pareto upper tail, alongside a two-component generalized Pareto mixture option. Across 19 World Bank WDI/PIP datasets, the hybrid estimator lowers Gini mean absolute error by 74.7\% relative to piecewise-linear chords (0.00243 vs.\ 0.00961), achieves 19/19 internal-bound enclosure, convexity certification, and exact derivative matching at the splice point, and cuts top-1\% share error by 25.2\%--44.6\% against World Inequality Database benchmarks. Full-pipeline evaluation runs in under 0.11~ms inside a 118~KB client-side bundle verified by 129 tests at 100\% source coverage.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Lorenz curve, Gini coefficient, grouped income data, PCHIP interpolation, Pareto tail, poverty headcount, client-side computation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Statistical agencies face a persistent trade-off between public transparency and respondent privacy. Under the European Union's General Data Protection Regulation (GDPR) and national disclosure policies, offices such as the National Statistical Institute (NSI) of Bulgaria \cite{ref19}, Eurostat \cite{ref20}, the U.S.\ Census Bureau \cite{ref21}, and the World Bank publish income distributions as compact tables of five quintiles or ten deciles rather than household-level microdata. These summaries protect individuals, but they also conceal what happens inside each bracket. Researchers cannot directly read the median income, count how many households fall below an arbitrary statutory poverty line, or separate the richest 1\% from the rest of the top decile.
+
+The most common shortcut connects published cumulative shares with straight line segments. Because every valid Lorenz curve is convex, those chords always lie on or above the true curve and therefore understate the Gini coefficient. On decile tables this bias typically ranges from 1.7\% to 4.3\% (averaging 2.64\% across the 19 World Bank WDI/PIP series analyzed in this study); on five-quintile UNU-WIDER tables \cite{ref15}, \cite{ref23}, the shortfall widens to 5.58\%--9.23\% (averaging 7.69\%). Piecewise-linear curves also introduce sharp slope jumps at every quantile boundary, preventing smooth recovery of quantile incomes or poverty-line elasticities.
+
+Classical continuous interpolants bring different defects. High-degree global polynomials suffer from Runge oscillation near the boundaries \cite{ref12}, \cite{ref13}, occasionally dipping below zero and implying negative cumulative income shares. Natural cubic splines stay smoother inside the middle of the distribution, yet every cubic segment has bounded first derivative and zero endpoint curvature at $p=1$, which artificially flattens the heavy upper tail where top-1\% and top-0.1\% shares concentrate. Meanwhile, specialized generalized Pareto software packages such as \textit{gpinter} \cite{ref3} capture heavy tails well but depend on heavier Python or R optimization stacks that do not run directly inside a static web browser without a backend server.
+
+This paper addresses those gaps with four contributions:
+\begin{enumerate}
+\item A two-regime reconstruction model that pairs a Fritsch--Carlson monotone Hermite spline \cite{ref5}, \cite{ref14} and iterative convexity cone projection with an analytically calibrated Pareto tail, accompanied by explicit convexity certificates and splice-continuity diagnostics rather than silent assumptions.
+\item A generalized Pareto two-component tail mixture inspired by \cite{ref3}, paired with safeguarded Newton--Raphson poverty inversion, analytical poverty elasticities, Foster--Greer--Thorbecke (FGT) indices \cite{ref24}, Palma ratios \cite{ref25}, Sen welfare \cite{ref6}, Theil entropy indices, and Atkinson indices \cite{ref7}.
+\item An empirical evaluation across 22 real-world census and World Bank WDI/PIP datasets, three synthetic parametric distributions, World Inequality Database (WID) top-share benchmarks \cite{ref22}, grid-convergence tests, and leave-one-knot-out cross-validation (LOOCV).
+\item A zero-dependency ES2022 TypeScript library packaged into a 118~KB client-side workspace that processes spreadsheets strictly in local browser memory with zero network uploads, verified by 19 automated Vitest suites (129 tests, 100\% statement, branch, function, and line coverage across \texttt{src/}).
+\end{enumerate}
+
+The rest of this paper is organized as follows. Section~II reviews related inequality estimation methods. Section~III presents the mathematical formulation, tail splicing, welfare estimators, and software design. Section~IV reports empirical accuracy, convergence, cross-country benchmarks, and runtime performance. Section~V discusses limitations and future directions, and Section~VI concludes.
+
+\section{Review of Literature}
+Lorenz \cite{ref4} introduced the cumulative share curve linking population rank to total income or wealth, forming the geometric basis for the Gini index and later normative welfare metrics. Atkinson \cite{ref7} tied inequality rankings directly to concave social welfare functions and the Pigou--Dalton transfer principle, while Sen \cite{ref6} combined mean income and Gini dispersion into a single welfare summary. Foster, Greer, and Thorbecke \cite{ref24} generalized poverty measurement into the decomposable $P_\alpha$ family covering headcount, gap, and severity. More recently, Palma \cite{ref25} observed that middle deciles (D5--D9) capture roughly half of national income across diverse economies, motivating the ratio of the richest 10\% to the poorest 40\% as a clearer tail-focused alternative to Gini.
+
+Early work on grouped income data concentrated on non-parametric bounds. Gastwirth \cite{ref1} proved that piecewise-linear chords define an exact lower bound $G_L$ for any convex Lorenz curve and derived an exact upper bound $G_U$ using within-bracket income limits. Cowell and Mehta \cite{ref11} systematically measured grouped interpolation bias across bracket schemes and noted that the true Gini typically lies closer to the upper end of the feasible interval than a naive midpoint, reflecting strong curvature in the top bracket.
+
+Global parametric approaches fit one functional form across the entire distribution. Kakwani and Podder \cite{ref2} rotated the Lorenz axes by 45 degrees and estimated a compact power-exponential curve using ordinary least squares. Although efficient in the middle brackets, unweighted global fitting gives relatively little leverage to the sparse upper decile and underestimates top-tail concentration. Classic income distributions including Singh--Maddala \cite{ref9}, Dagum \cite{ref8}, and McDonald's generalized beta family \cite{ref10} offer flexible shapes with closed-form moments, but calibrating their parameters across both lower and extreme upper tails simultaneously remains sensitive to starting values and grouped rounding.
+
+Shape-preserving local splines provide stronger numerical stability without imposing a single global distribution. Fritsch and Carlson \cite{ref5} derived necessary and sufficient monotonicity conditions for piecewise cubic Hermite interpolation, and Fritsch and Butland \cite{ref14} simplified those tangent rules into local weighted harmonic averages that require no global tridiagonal solve. However, monotonicity alone ($L'(p) \ge 0$) does not guarantee convexity ($L''(p) \ge 0$), which Lorenz curves require so that marginal income never decreases with rank.
+
+Recent grouped-data estimators target either exact quintile recovery or flexible upper tails. Dai and Shen \cite{ref15} solve a four-parameter Schader--Schmid \cite{ref18} simultaneous system in $O(1)$ time for five-quintile tables, outperforming chords across 16 UNU-WIDER countries, though the method is restricted to quintiles, does not enforce global convexity, and omits a Pareto tail. Blanchet, Fournier, and Piketty \cite{ref3} developed generalized Pareto interpolation (\textit{gpinter}), modeling the inverted Pareto coefficient smoothly with quintic splines. While highly effective for administrative tax and microdata synthesis, it relies on heavier numerical optimization environments in Python and R. Small-sample model comparison criteria such as corrected Akaike (AICc) \cite{ref16} and Bayesian (BIC) \cite{ref17} information criteria help guard against overfitting parameterized curves, though exact interpolants require out-of-sample checks such as LOOCV because their in-sample knot residuals vanish.
+
+No existing open-source library combines convexity-certified local Hermite interpolation, closed-form Pareto and two-component generalized Pareto tail extensions, explicit failure diagnostics, out-of-sample cross-validation, and full poverty and welfare analytics in a zero-dependency browser bundle. The framework described below fills that gap.
+
+\section{Methodology}
+Fig.~\ref{fig:arch} outlines the four-stage pipeline: (1) grouped table ingestion and normalization, (2) hybrid numerical reconstruction combining a PCHIP interior with a Pareto upper tail, (3) internal-bound and shape verification, and (4) welfare, poverty, and top-share estimation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../../assets/methodological_architecture.png}
+\caption{End-to-end four-stage architecture of the hybrid Lorenz estimation engine, from grouped census inputs to certified welfare indicators.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Grouped Data Formulation and Gastwirth Bounding}
+Let income $Y$ be a non-negative random variable with cumulative distribution function $F(y)$, quantile function $Q(p) = F^{-1}(p)$, and finite positive mean $\mu$. Statistical agencies publish $k$ brackets as cumulative population shares $p_i$ and cumulative income shares $L_i$:
+\begin{equation}
+\mathcal{D} = \{(p_i, L_i)\}_{i=0}^{k}, \quad 0 = p_0 < p_1 < \dots < p_k = 1,
+\label{eq:data}
+\end{equation}
+with $L_0 = 0$ and $L_k = 1$. Any admissible continuous Lorenz curve $L:[0,1]\to[0,1]$ satisfies $L(0)=0$, $L(1)=1$, $L(p)\le p$, monotonicity ($L'(p)\ge 0$), and convexity ($L''(p)\ge 0$). Its first derivative yields the normalized quantile income, so $y(p) = \mu L'(p)$, and the Gini coefficient equals twice the area between the equality diagonal and $L(p)$:
+\begin{equation}
+G = 1 - 2\int_{0}^{1} L(p)\,dp.
+\label{eq:gini}
+\end{equation}
+
+Let $h_i = p_{i+1} - p_i$ and $\Delta_i = (L_{i+1} - L_i)/h_i$ denote bracket width and secant slope for $i = 0, \dots, k-1$. Connecting adjacent knots with straight lines gives the exact chord-based lower bound \cite{ref1}:
+\begin{equation}
+G_L = 1 - \sum_{i=0}^{k-1} h_i (L_{i+1} + L_i).
+\label{eq:gl}
+\end{equation}
+When an agency publishes explicit bracket income cutoffs $a_0 \le a_1 \le \dots \le a_k$ (allowing $a_k = \infty$ for an open-ended top bracket), our library computes the exact Gastwirth upper bound using normalized limits $\alpha_i = a_i/\mu$ and $\beta_i = a_{i+1}/\mu$:
+\begin{equation}
+G_U^{\text{exact}} = G_L + \sum_{i=0}^{k-1} \frac{h_i^2 (\Delta_i - \alpha_i)(\beta_i - \Delta_i)}{\beta_i - \alpha_i},
+\label{eq:gu_exact}
+\end{equation}
+with the top term replaced by $h_{k-1}^2(\Delta_{k-1}-\alpha_{k-1})$ when $\beta_{k-1}=\infty$. Most public quantile tables omit bracket cutoffs, so the default diagnostic constructs an approximate secant-slope upper endpoint:
+\begin{equation}
+\hat{G}_U = \min\!\left(1,\; G_L + \sum_{i=0}^{k-1} \frac{h_i^2}{2}\bigl(s_{i+1} - s_{i-1}\bigr)\right),
+\label{eq:gu_approx}
+\end{equation}
+where $s_{-1}=0$, $s_j=\Delta_j$ for $0 \le j < k$, and $s_k = 1.5\Delta_{k-1}$. The factor $1/2$ introduces a $2\times$ safety margin over $1/4$ to absorb unobserved dispersion inside the open top bracket. Importantly, membership $G \in [G_L, \hat{G}_U]$ is an internal table-consistency check rather than a statistical confidence interval or guarantee about the unknown ungrouped population Gini.
+
+\subsection{Convexity-Repaired PCHIP Interior and Pareto Tail Splicing}
+Inside $[0, p^*]$, the model uses Fritsch--Carlson piecewise cubic Hermite interpolation \cite{ref5} with Fritsch--Butland harmonic interior tangents \cite{ref14}:
+\begin{equation}
+d_i = \frac{w_1 + w_2}{w_1 / \Delta_{i-1} + w_2 / \Delta_i},
+\label{eq:pchip_slope}
+\end{equation}
+where $w_1 = 2h_i + h_{i-1}$ and $w_2 = h_i + 2h_{i-1}$ whenever $\Delta_{i-1}\Delta_i > 0$ (and $d_i = 0$ otherwise). Endpoint tangents use the standard one-sided three-point formula clamped to $[0, 3\Delta]$. Fig.~\ref{fig:runge} contrasts unconstrained polynomial oscillation against the monotone harmonic tangent choice.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../../assets/figB_4_runge_vs_pchip.png}
+\caption{Runge oscillation in an unconstrained degree-6 polynomial compared with monotone PCHIP (left), and Fritsch--Carlson harmonic tangent selection versus the arithmetic mean (right).}
+\label{fig:runge}
+\end{figure}
+
+Because monotonicity alone does not prevent local concavity when adjacent secants jump steeply, our solver checks the exact cubic Hermite convexity cone conditions on every segment $[p_i, p_{i+1}]$:
+\begin{equation}
+2d_i + d_{i+1} \le 3\Delta_i, \quad d_i + 2d_{i+1} \ge 3\Delta_i, \quad d_i \le \Delta_i \le d_{i+1}.
+\label{eq:cone}
+\end{equation}
+An iterative best-effort repair routine runs up to five passes to project violating tangents back into (\ref{eq:cone}). Because contradictory empirical secants cannot always be repaired, \texttt{getConvexityCertificate()} audits $L''(p)$ at both endpoints of every cubic piece (where $L''$ is linear), returning an exact convexity flag, the minimum second derivative, and any non-convex segment indices.
+
+Above the splice percentile $p^* \in (0, 1)$, a Type-I Pareto power-law tail replaces the cubic segment so marginal income $L'(p)$ can diverge properly as $p \to 1^{-}$:
+\begin{equation}
+L_{\text{tail}}(p) = 1 - (1 - L^*)\left(\frac{1 - p}{1 - p^*}\right)^{1 - 1/\alpha}, \quad \alpha > 1,
+\label{eq:pareto_tail}
+\end{equation}
+where $L^* = L_{\text{body}}(p^*)$ and $d^* = L'_{\text{body}}(p^*)$. Matching the tail slope to $d^*$ at $p^*$ yields the closed-form Pareto exponent:
+\begin{equation}
+\alpha = \frac{1 - L^*}{(1 - L^*) - (1 - p^*)d^*}.
+\label{eq:alpha}
+\end{equation}
+For $\alpha > 1$, the tail second derivative is strictly positive everywhere on $(p^*, 1)$, and the tail integral admits an exact closed form, $(1-p^*)\bigl[1 - \alpha(1-L^*)/(2\alpha-1)\bigr]$, paired with 200-subinterval composite Simpson's 1/3 quadrature on $[0, p^*]$. Fig.~\ref{fig:splice} illustrates the spliced curve and the tangent match at $p^* = 0.80$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../../assets/figB_5_hybrid_tail_splice.png}
+\caption{Hybrid PCHIP--Pareto reconstruction (left) and local zoom confirming matched level and tangent slope at $p^* = 0.80$ (right).}
+\label{fig:splice}
+\end{figure}
+
+Three safeguards prevent silent failures in edge cases. First, when the table approaches exact equality ($|(1-L^*)-(1-p^*)| \le 10^{-12}$ and $|d^*-1| \le 10^{-9}$), the solver switches to the exact linear-tail limit $L(p)=p$ ($\alpha = \infty$). Second, if $d^*$ meets or exceeds the remaining tail secant $(1-L^*)/(1-p^*)$, it falls back to clamping $d^*_{\text{clamp}} = 0.92(1-L^*)/(1-p^*)$ with $\alpha \ge 1.05$. Third, \texttt{getContinuityDiagnostic()} reports the left and right derivatives at $p^*$, their jump $|\Delta L'|$, whether fallback clamping or a user-supplied $\alpha$ was used, and whether $C^1$ continuity holds within $10^{-6}$.
+
+\subsection{Generalized Pareto Mixture, Welfare Metrics, and Browser Architecture}
+To allow a percentile-varying tail exponent $\alpha(p)$ similar in spirit to \cite{ref3} without iterative optimization, the library also implements \texttt{GeneralizedParetoLorenzCurve}, a convex two-component Pareto mixture on $(p^*, 1]$:
+\begin{equation}
+L_{\text{GPC}}(p) = 1 - (1 - L^*)\bigl[w\,u^{1-1/\alpha_1} + (1 - w)\,u^{1-1/\alpha_2}\bigr],
+\label{eq:gpc}
+\end{equation}
+where $u = (1-p)/(1-p^*)$, $\alpha_1 = \max(1.15, 0.85\alpha_0)$, $\alpha_2 = \max(\alpha_0 + 0.25, 1.25\alpha_0)$ around the base calibrated exponent $\alpha_0$, and $w \in [0, 1]$ matches the left derivative $d^*$ at $p^*$ whenever attainable.
+
+From any reconstructed model $L(p)$, the engine solves for the poverty headcount $H$ satisfying $\mu L'(H) = z$ using safeguarded Newton--Raphson with bisection fallback. It computes analytical poverty elasticities $\varepsilon_z = -\varepsilon_\mu = z/(\mu H L''(H))$, FGT poverty gap $P_1 = H - (\mu/z)L(H)$ and severity $P_2 = \int_0^H [1 - \mu L'(p)/z]^2\,dp$ \cite{ref24}, Palma ratio $(1-L(0.9))/L(0.4)$ \cite{ref25}, Sen social welfare $W = \mu(1-G)$ \cite{ref6}, Theil $T$ and $L$, and Atkinson $A(\varepsilon)$ \cite{ref7}.
+
+The engine is written in zero-dependency ES2022 TypeScript and bundled into a 118~KB client-side script (\texttt{demo/app/bundle.js}) alongside a single-pane HTML research workspace. Uploaded CSV, TSV, and JSON files are parsed locally by a hardened \texttt{DatasetParser} with zero remote transmission. Correctness is verified by 19 automated Vitest suites totaling 129 unit and browser fuzz tests, with 100\% statement, branch, function, and line coverage across \texttt{src/}.
+
+\section{Results}
+All empirical timings and convergence results were executed on the verified repository build using Node.js v22.24.0 (\texttt{npm run benchmark}) and a companion script evaluating all 22 bundled real datasets and 3 synthetic distributions.
+
+\subsection{Grid Convergence, Cross-Model Accuracy, and Out-of-Sample Validation}
+We first test reconstruction convergence against a ground-truth Log-Normal distribution ($\sigma = 0.8$, analytical Gini $G^* = 0.428392$) across knot counts $k \in \{5, 10, 20, 50, 100, 200\}$. As shown in Fig.~\ref{fig:conv}, absolute Gini error decays strictly at the theoretical $O(h^2)$ rate: from $1.101\times 10^{-2}$ (2.571\% relative error, bounds $[0.39787, 0.51368]$) at $k=5$, to $3.109\times 10^{-3}$ (0.726\%) at $k=10$, $8.704\times 10^{-4}$ (0.203\%) at $k=20$, $1.610\times 10^{-4}$ (0.038\%) at $k=50$, $4.484\times 10^{-5}$ (0.010\%) at $k=100$, and $1.249\times 10^{-5}$ (0.003\%, bounds $[0.42834, 0.42858]$) at $k=200$. Across 10,000 benchmark iterations, 100.0\% of reconstructed estimates remain enclosed inside $[G_L, \hat{G}_U]$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../../assets/fig5_2_convergence_gastwirth.png}
+\caption{Log-log Gini error decay versus knot spacing $h = 1/k$ (left) and tightening of the Gastwirth bounding interval toward analytical $G^* = 0.42839$ (right) on a Log-Normal ($\sigma = 0.8$) distribution.}
+\label{fig:conv}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../../assets/fig5_1_comparative_reconstruction.png}
+\caption{Reconstructed Lorenz curves on coarse census quintiles showing the piecewise-linear lower-bound chord ($G_L = 0.3380$), unconstrained cubic spline, and convexity-certified PCHIP inside the Gastwirth feasible region.}
+\label{fig:quintile}
+\end{figure}
+
+Table~\ref{tab:cross_model} compares five models across four official census series and three analytical benchmark distributions: Natural Cubic Spline, PCHIP, Hybrid ($p^* = 0.80$), Generalized Pareto Mixture (GPC, $p^* = 0.80$), and Kakwani--Podder OLS \cite{ref2}. Every estimate satisfies $[G_L, \hat{G}_U]$ enclosure. Fig.~\ref{fig:quintile} illustrates how the continuous curve fills the interior gaps between coarse quintile knots while remaining below the chordal lower-bound polygon. On Bulgaria NSI 2022 deciles, Hybrid moves closest to the official microdata Gini (0.3622 vs.\ 0.3840), while on coarser quintiles it reduces the gap from 0.0321 (Natural Cubic) to 0.0234. On U.S.\ Census CPS 2022, Hybrid (0.4812) and GPC (0.4815) substantially close the gap to $G^* = 0.4880$ compared with Natural Cubic (0.4731) and Kakwani--Podder (0.4776). Across the three synthetic distributions, all tail-aware models track the exact Gini within roughly 0.0022. Note the important Eurostat EU-27 comparability caveat: Eurostat's headline microdata Gini (0.2960) falls below the discrete decile table's exact chord lower bound ($G_L = 0.3214$), reflecting differing population equivalization and rounding between the headline indicator and the published decile shares; consequently, $[G_L, \hat{G}_U]$ flags internal table consistency rather than microdata agreement.
+
+\begin{table}[t]
+\caption{Cross-Model Gini Reconstruction Across Census and Synthetic Datasets ($p^* = 0.80$)}
+\label{tab:cross_model}
+\centering
+\setlength{\tabcolsep}{3.0pt}
+\footnotesize
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Dataset & $G^*$ & Cubic & PCHIP & Hybrid & GPC & Kakw. & $[G_L, \hat{G}_U]$ \\
+\midrule
+BG NSI Dec. \cite{ref19} & 0.3840 & 0.3582 & 0.3586 & 0.3622 & 0.3623 & 0.3609 & [0.3538, 0.3848] \\
+BG NSI Quin. \cite{ref19} & 0.3840 & 0.3519 & 0.3540 & 0.3606 & 0.3607 & 0.3621 & [0.3380, 0.4371] \\
+EU-27 2022$^{\mathrm{a}}$ \cite{ref20} & 0.2960 & 0.3259 & 0.3265 & 0.3313 & 0.3315 & 0.3304 & [0.3214, 0.3530] \\
+US CPS 2022 \cite{ref21} & 0.4880 & 0.4731 & 0.4737 & 0.4812 & 0.4815 & 0.4776 & [0.4672, 0.5076] \\
+Log-Norm. ($\sigma$=0.7) & 0.3794 & 0.3765 & 0.3770 & 0.3816 & 0.3818 & 0.3803 & [0.3717, 0.4055] \\
+Singh-Maddala$^{\mathrm{b}}$ & 0.2887 & 0.2867 & 0.2871 & 0.2896 & 0.2897 & 0.2891 & [0.2832, 0.3094] \\
+Dagum$^{\mathrm{c}}$ & 0.3144 & 0.3116 & 0.3121 & 0.3155 & 0.3156 & 0.3148 & [0.3075, 0.3365] \\
+\bottomrule
+\multicolumn{8}{@{}l}{\scriptsize $^{\mathrm{a}}$Headline $G^* < G_L$ due to Eurostat equivalization/table mismatch (see text).} \\
+\multicolumn{8}{@{}l}{\scriptsize $^{\mathrm{b}}$Parameters $a=2.8, q=1.7$. $^{\mathrm{c}}$Parameters $a=3.5, p=0.7$.}
+\end{tabular}
+\end{table}
+
+Because exact spline interpolants pass through every observed knot with zero residual, in-sample AICc \cite{ref16} degenerates into a parameter-count penalty: on Bulgaria deciles, Kakwani--Podder ($p_m = 3$) scores AICc $-114.02$ vs.\ $-109.94$ for Hybrid ($p^* = 0.80$ fixed externally), and on Eurostat EU-27 it scores $-118.28$ vs.\ $-107.18$, while on U.S.\ CPS the gap narrows to $-89.03$ vs.\ $-87.81$. Leave-one-knot-out cross-validation (LOOCV) gives a fairer comparison of interpolation fidelity when interior knots are held out. On U.S.\ CPS 2022, GPC ($1.61\times 10^{-3}$) and Hybrid ($1.63\times 10^{-3}$) cut LOOCV RMSE by $3.2\times$ relative to Kakwani ($5.15\times 10^{-3}$), $5.7\times$ relative to PCHIP ($9.35\times 10^{-3}$), and $8.7\times$ relative to Natural Cubic ($1.42\times 10^{-2}$). On Bulgaria deciles, GPC ($2.15\times 10^{-3}$) and Hybrid ($2.18\times 10^{-3}$) sit close to Kakwani ($1.89\times 10^{-3}$) while reducing error by $3.0\times$ vs.\ PCHIP ($6.54\times 10^{-3}$) and $4.4\times$ vs.\ Natural Cubic ($9.51\times 10^{-3}$). On the three synthetic distributions, Kakwani scores slightly lower on Singh--Maddala and Dagum ($4.38\times 10^{-4}$--$5.32\times 10^{-4}$) where a smooth global curve closely matches the generator, while GPC ($2.81\times 10^{-3}$) and Hybrid ($2.87\times 10^{-3}$) nearly tie Kakwani ($2.75\times 10^{-3}$) on Log-Normal and outperform pure splines by $3\times$--$4.5\times$.
+
+\subsection{International Evaluation Across 19 World Bank WDI/PIP Datasets and WID Top Shares}
+Table~\ref{tab:intl} evaluates the engine across all 19 economies in the World Bank WDI/PIP catalog, spanning historical planned economies (Hungary 1987, Bulgaria 1989), rapid post-reform transitions (China 1981 vs.\ 2022, Russia 1993 vs.\ 2023), low-inequality European states (Slovakia 2023, Slovenia 2023, Norway 2022), major G20 economies, and high-inequality economies (Mexico 2024, Brazil 2022, South Africa 2014). Across all 19 datasets combined, piecewise-linear chords systematically understate official Gini by 2.64\% on average (MAE 0.00961). PCHIP lowers MAE by 61.7\% to 0.00368, Hybrid ($p^* = 0.80$) lowers MAE by 74.7\% to 0.00243, and GPC ($p^* = 0.80$) achieves 0.00259. Every single one of the 19 runs satisfies $[G_L, \hat{G}_U]$ enclosure, exact PCHIP convexity certification, and exact Hybrid $C^1$ continuity with zero fallback clamping. The largest individual Hybrid error appears on South Africa 2014 (0.6457 vs.\ 0.6300), where only 7 quantile knots are available at extreme inequality, slightly overshooting the official figure while remaining well inside $[0.6059, 0.7015]$.
+
+\begin{table}[t]
+\caption{Evaluation Across All 19 World Bank WDI/PIP Catalog Datasets ($p^* = 0.80$)}
+\label{tab:intl}
+\centering
+\setlength{\tabcolsep}{3.0pt}
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Economy (Year) & $k$ & $G^*$ & Chord & PCHIP & Hybrid & GPC \\
+\midrule
+Hungary PR (1987) & 10 & 0.2088 & 0.2049 & 0.2078 & 0.2096 & 0.2096 \\
+India (2023) & 10 & 0.2300 & 0.2250 & 0.2283 & 0.2306 & 0.2307 \\
+Bulgaria PR (1989) & 10 & 0.2343 & 0.2302 & 0.2334 & 0.2354 & 0.2354 \\
+Slovakia (2023) & 10 & 0.2382 & 0.2339 & 0.2371 & 0.2386 & 0.2386 \\
+Slovenia (2023) & 10 & 0.2468 & 0.2418 & 0.2452 & 0.2473 & 0.2474 \\
+Norway (2022) & 7 & 0.2690 & 0.2573 & 0.2644 & 0.2669 & 0.2670 \\
+China (1981) & 10 & 0.2817 & 0.2771 & 0.2808 & 0.2834 & 0.2835 \\
+France (2023) & 10 & 0.3181 & 0.3105 & 0.3152 & 0.3191 & 0.3192 \\
+Japan (2020) & 10 & 0.3234 & 0.3170 & 0.3216 & 0.3249 & 0.3251 \\
+United Kingdom (2021) & 10 & 0.3242 & 0.3172 & 0.3219 & 0.3256 & 0.3257 \\
+Russia (2023) & 10 & 0.3301 & 0.3241 & 0.3286 & 0.3323 & 0.3325 \\
+Germany (2022) & 7 & 0.3370 & 0.3242 & 0.3330 & 0.3375 & 0.3377 \\
+Nigeria (2022) & 10 & 0.3389 & 0.3314 & 0.3363 & 0.3405 & 0.3407 \\
+Indonesia (2025) & 10 & 0.3443 & 0.3352 & 0.3407 & 0.3467 & 0.3470 \\
+China (2022) & 10 & 0.3605 & 0.3522 & 0.3576 & 0.3628 & 0.3631 \\
+Mexico (2024) & 10 & 0.4263 & 0.4142 & 0.4210 & 0.4291 & 0.4295 \\
+Russia (1993) & 10 & 0.4539 & 0.4415 & 0.4487 & 0.4572 & 0.4576 \\
+Brazil (2022) & 7 & 0.5200 & 0.4894 & 0.5024 & 0.5158 & 0.5167 \\
+South Africa (2014) & 7 & 0.6300 & 0.6059 & 0.6219 & 0.6457 & 0.6472 \\
+\midrule
+\textbf{All 19 MAE vs.\ $G^*$} & -- & -- & \textbf{0.00961} & \textbf{0.00368} & \textbf{0.00243} & \textbf{0.00259} \\
+\textbf{Enclosed / Convex / $C^1$} & -- & -- & -- & \textbf{19/19} & \textbf{19/19} & \textbf{19/19} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:wid} isolates upper-tail recovery against pre-tax administrative shares from the World Inequality Database (WID) \cite{ref22}. Plain cubic splines severely compress the top 1\% share to 2.78\%--3.62\%. Splicing the analytical Pareto tail raises top-1\% recovery to 5.31\% on Bulgaria (+2.53 percentage points, 25.2\% relative error reduction), 6.72\% on Eurostat EU-27 (+3.77 pp, 44.6\% reduction), and 8.57\% on U.S.\ CPS (+4.95 pp, 31.9\% reduction). A gap to WID pre-tax shares remains because household surveys themselves top-code extreme incomes and omit undistributed corporate earnings.
+
+\begin{table}[t]
+\caption{Upper-Tail Share Recovery Against WID Pre-Tax Benchmarks}
+\label{tab:wid}
+\centering
+\setlength{\tabcolsep}{3.0pt}
+\footnotesize
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Dataset & \multicolumn{2}{c}{Spline} & \multicolumn{2}{c}{Hybrid (0.80)} & \multicolumn{2}{c}{WID \cite{ref22}} & Top-1\% \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & T10\% & T1\% & T10\% & T1\% & T10\% & T1\% & Err.\ Red. \\
+\midrule
+Bulgaria & 25.6\% & 2.78\% & 26.0\% & 5.31\% & 34.2\% & 12.80\% & 25.2\% \\
+EU-27 & 26.5\% & 2.95\% & 27.0\% & 6.72\% & 35.4\% & 11.40\% & 44.6\% \\
+U.S.\ CPS & 32.8\% & 3.62\% & 34.0\% & 8.57\% & 45.8\% & 19.10\% & 31.9\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Poverty Inversion, Sensitivity Diagnostics, and Runtime Latency}
+Applying safeguarded root inversion and welfare estimators to the Hybrid ($p^* = 0.80$) curves recovers interpretable policy indicators. On Bulgaria NSI 2022 deciles ($\mu = 5{,}032$~EUR, $z = 3{,}092$~EUR), estimated poverty headcount is $H = 32.9\%$, poverty gap $P_1 = 12.2\%$, severity $P_2 = 6.23\%$, Palma ratio 1.50, Sen welfare 3,210~EUR, Theil $T = 0.211$, Atkinson $A(0.5) = 0.110$, and poverty-line elasticity $\varepsilon_z = 1.26$ (so a 1\% increase in $z$ lifts $H$ by roughly 1.26\%, mirrored by $\varepsilon_\mu = -1.26$ for mean-income growth). Eurostat EU-27 yields $H = 26.4\%$, Palma 1.33, and $\varepsilon_z = 2.21$, reflecting high population density near its 60\%-of-median threshold. U.S.\ CPS yields $H = 22.0\%$, Palma 3.00, and $\varepsilon_z = 0.58$.
+
+Sweeping the splice knot $p^*$ from 0.60 to 0.95 on Bulgaria deciles reveals the expected bias--variance trade-off. Early splicing ($p^* = 0.60$) forces a heavy power law ($\alpha = 2.503$) onto middle brackets, inflating the top-1\% share to 7.18\% (Gini 0.3731, curvature jump 0.707). Late splicing ($p^* = 0.95$) starves the tail of support ($\alpha = 12.240$, top-1\% 3.21\%, jump 5.983), while $p^* = 0.90$ produces the sharpest curvature step ($\alpha = 4.565$, jump 8.851). Setting $p^* = 0.80$ ($\alpha = 3.232$, Gini 0.3622, top-1\% 5.31\%, jump 1.842) balances upper-tail fidelity with smooth transition behavior.
+
+Table~\ref{tab:latency} confirms sub-millisecond performance across 10,000 iterations per pipeline stage in Node.js v22.24.0. Individual poverty-line inversions execute in $0.0019$~ms (over 535,000~ops/s), core decile reconstruction takes $0.030$--$0.033$~ms, and even the comprehensive suite (Gini, Sen welfare, Palma, and poverty headcount) or a 100-knot hybrid solve completes in roughly $0.09$--$0.11$~ms, enabling real-time slider interaction inside the browser.
+
+\begin{table}[t]
+\caption{Empirical Latency and Throughput (10,000 Iterations, Node.js v22.24.0)}
+\label{tab:latency}
+\centering
+\setlength{\tabcolsep}{3.5pt}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Pipeline Operation & Mean (ms) & p50 (ms) & p95 (ms) & ops/s \\
+\midrule
+PCHIP Decile + Simpson + Bounds & 0.0325 & 0.0280 & 0.0586 & 30,726 \\
+Hybrid Pareto Calib.\ + Gini & 0.0303 & 0.0272 & 0.0466 & 33,019 \\
+Poverty Headcount Inversion & 0.0019 & 0.0013 & 0.0028 & 535,407 \\
+Comprehensive Metrics Suite & 0.1057 & 0.0991 & 0.1403 & 9,461 \\
+Full Hybrid Pipeline ($k=100$) & 0.0902 & 0.0827 & 0.1285 & 11,088 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitations and Recommendations for Future Research}
+Four honest constraints bound the interpretation of these results. First, the formulation assumes non-negative income ($L(p) \ge 0$), which cannot directly model household net worth when debt pushes cumulative wealth shares negative; supporting wealth distributions requires a shifted lower bound. Second, tail estimates remain sensitive to the chosen splice knot $p^*$ (especially on five-quintile tables that leave only one knot above 0.80) and cannot fully recover top-1\% wealth or capital income omitted by survey top-coding relative to tax records \cite{ref22}. Third, matching the level and first derivative at $p^*$ creates a $C^1$ join while leaving a finite jump in $L''(p)$ visible to local density or elasticity queries close to $p^*$. Fourth, iterative convexity repair is best-effort (five passes) and cannot make mutually inconsistent empirical secants convex; similarly, $\hat{G}_U$ is an approximate proxy whenever agencies omit bracket income cutoffs, and interval membership verifies internal table consistency rather than statistical confidence.
+
+Future work can address each constraint directly. Adding shifted coordinates would extend the same Hermite--Pareto machinery to negative net-worth tables. Data-driven splice selection validated out-of-sample against raw household microdata (such as EU-SILC and CPS microfiles) could reduce manual knot tuning and quantify empirical confidence bands via bootstrap resampling. On the engineering side, optional client-side connectors for World Bank PIP, Eurostat SDMX, and WID APIs would streamline live dataset loading, while moving batch loops into WebAssembly with SIMD instructions inside Web Workers would accelerate multi-decade subnational panels.
+
+\section{Conclusion}
+This paper presented a lightweight, zero-dependency framework for reconstructing continuous Lorenz curves and upper-tail inequality indicators directly from grouped census tables. Coupling convexity-repaired Fritsch--Carlson PCHIP interpolation with a closed-form Pareto splice (and an optional two-component generalized Pareto mixture) resolves both the downward bias of piecewise-linear chords and the tail flattening of polynomial splines. Across 19 World Bank WDI/PIP datasets, the hybrid estimator cuts Gini MAE by 74.7\% compared with straight-line chords (0.00243 vs.\ 0.00961) with 19/19 bound enclosure, certified convexity, and exact $C^1$ tangent matching. Against WID pre-tax benchmarks, it reduces top-1\% share error by 25.2\%--44.6\% relative to plain cubic splines while running every inequality, welfare, and FGT poverty computation in roughly 0.1~ms inside a 118~KB local browser workspace. All code, datasets, benchmarks, and 129 automated tests are openly reproducible at \url{https://github.com/AtanasBobev/lorenz-inequality-estimation}.
+
+\balance
+\begin{thebibliography}{99}
+
+\bibitem{ref1} J. L. Gastwirth, ``The estimation of the Lorenz curve and Gini index,'' \textit{The Review of Economics and Statistics}, vol. 54, no. 3, pp. 306--316, Aug. 1972.
+
+\bibitem{ref2} N. C. Kakwani and N. Podder, ``Efficient estimation of the Lorenz curve and associated inequality measures from grouped observations,'' \textit{Econometrica}, vol. 44, no. 1, pp. 137--148, Jan. 1976.
+
+\bibitem{ref3} T. Blanchet, J. Fournier, and T. Piketty, ``Generalized Pareto curves: Theory and applications,'' \textit{The Review of Income and Wealth}, vol. 68, no. 1, pp. 263--288, Mar. 2022.
+
+\bibitem{ref4} M. O. Lorenz, ``Methods of measuring the concentration of wealth,'' \textit{Publications of the American Statistical Association}, vol. 9, no. 70, pp. 209--219, Jun. 1905.
+
+\bibitem{ref5} F. N. Fritsch and R. E. Carlson, ``Monotone piecewise cubic interpolation,'' \textit{SIAM Journal on Numerical Analysis}, vol. 17, no. 2, pp. 238--246, Apr. 1980.
+
+\bibitem{ref6} A. Sen, \textit{On Economic Inequality}. Oxford, UK: Clarendon Press, 1973.
+
+\bibitem{ref7} A. B. Atkinson, ``On the measurement of inequality,'' \textit{Journal of Economic Theory}, vol. 2, no. 3, pp. 244--263, Sep. 1970.
+
+\bibitem{ref8} C. Dagum, ``A new model of personal income distribution: Specification and estimation,'' \textit{Economie Appliqu\'ee}, vol. 30, no. 3, pp. 413--437, 1977.
+
+\bibitem{ref9} S. K. Singh and G. S. Maddala, ``A function for size distribution of incomes,'' \textit{Econometrica}, vol. 44, no. 5, pp. 963--970, Sep. 1976.
+
+\bibitem{ref10} J. B. McDonald, ``Some generalized functions for the size distribution of income,'' \textit{Econometrica}, vol. 52, no. 3, pp. 647--663, May 1984.
+
+\bibitem{ref11} F. A. Cowell and F. Mehta, ``The estimation and interpolation of inequality measures,'' \textit{The Review of Economic Studies}, vol. 49, no. 2, pp. 273--290, Apr. 1982.
+
+\bibitem{ref12} C. Runge, ``\"Uber empirische Funktionen und die Interpolation zwischen \"aquidistanten Ordinaten,'' \textit{Zeitschrift f\"ur Mathematik und Physik}, vol. 46, pp. 224--243, 1901.
+
+\bibitem{ref13} A. Quarteroni, R. Sacco, and F. Saleri, \textit{Numerical Mathematics}, 2nd ed. Berlin, Germany: Springer-Verlag, 2007.
+
+\bibitem{ref14} F. N. Fritsch and J. Butland, ``A method for constructing local monotone piecewise cubic interpolants,'' \textit{SIAM Journal on Scientific and Statistical Computing}, vol. 5, no. 2, pp. 300--304, Jun. 1984.
+
+\bibitem{ref15} P. Dai and X. Shen, ``Estimation of the Gini coefficient using the method of simultaneous equations with quintile data,'' \textit{Humanities and Social Sciences Communications}, vol. 13, no. 1, art. 1568, Jun. 2026, doi: 10.1057/s41599-026-07823-7.
+
+\bibitem{ref16} C. M. Hurvich and C.-L. Tsai, ``Regression and time series model selection in small samples,'' \textit{Biometrika}, vol. 76, no. 2, pp. 297--307, Jun. 1989.
+
+\bibitem{ref17} G. Schwarz, ``Estimating the dimension of a model,'' \textit{The Annals of Statistics}, vol. 6, no. 2, pp. 461--464, Mar. 1978.
+
+\bibitem{ref18} M. Schader and F. Schmid, ``Zur Messung der relativen Konzentration aus gruppierten Daten,'' \textit{Jahrb\"ucher f\"ur National\"okonomie und Statistik}, vol. 204, no. 5, pp. 437--453, 1988.
+
+\bibitem{ref19} National Statistical Institute (NSI) of Bulgaria, ``Monetary Poverty and Social Inclusion Indicators (EU-SILC 2022) and Household Income Deciles,'' Sofia, Bulgaria. [Online]. Available: \url{https://www.nsi.bg/en} and \url{https://www.nsi.bg/index.php/en/file/28602/SILC2024_en_98M6P1Q.pdf} (Accessed: Nov. 24, 2026).
+
+\bibitem{ref20} Eurostat, ``Income and Living Conditions Database (EU-SILC): Gini Coefficient (ilc\_di12) and At-Risk-of-Poverty Rate (ilc\_li02), EU-27 2022,'' European Commission. [Online]. Available: \url{https://ec.europa.eu/eurostat/web/income-and-living-conditions/database} (Accessed: Nov. 24, 2026).
+
+\bibitem{ref21} U.S. Census Bureau, \textit{Income in the United States: 2022} (Current Population Reports P60-279) and \textit{Poverty in the United States: 2022} (P60-280), Washington, DC, Sep. 2023. [Online]. Available: \url{https://www.census.gov/library/publications/2023/demo/p60-279.html} (Accessed: Nov. 24, 2026).
+
+\bibitem{ref22} World Inequality Lab, ``World Inequality Database (WID.world): Top 10\% and Top 1\% Pre-Tax Income Shares, 2022,'' Paris School of Economics. [Online]. Available: \url{https://wid.world/} (Accessed: Nov. 24, 2026).
+
+\bibitem{ref23} UNU-WIDER, ``World Income Inequality Database (WIID),'' United Nations University World Institute for Development Economics Research. [Online]. Available: \url{https://www.wider.unu.edu/project/wiid-world-income-inequality-database} (Accessed: Nov. 24, 2026).
+
+\bibitem{ref24} J. Foster, J. Greer, and E. Thorbecke, ``A class of decomposable poverty measures,'' \textit{Econometrica}, vol. 52, no. 3, pp. 761--766, May 1984.
+
+\bibitem{ref25} J. G. Palma, ``Homogeneous middles vs. heterogeneous tails, and the end of the `inverted-U': It's all about the share of the rich,'' \textit{Development and Change}, vol. 42, no. 1, pp. 87--153, Jan. 2011.
+
+\end{thebibliography}
+
+\end{document}

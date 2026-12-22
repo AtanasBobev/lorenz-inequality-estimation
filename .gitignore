@@ -4,6 +4,8 @@ coverage/
 docs/*
 !docs/Senior_Project_Cumulative_Draft.docx
 !docs/Senior_Project_Defense_Presentation.pptx
+!docs/conference_paper/
+!docs/conference_paper/**
 .DS_Store
 *.log
 
